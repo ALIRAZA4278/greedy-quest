@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Dashboard</h1>
+    <p>Plan Smarter. Manage Deadlines. Optimize Your Schedule.</p>
+  </div>
+  <div class="actions">
+    <button class="btn" type="button" data-quick="project"><svg class="ico ico-sm"><use href="#i-folder-plus"/></svg>Create Project</button>
+    <button class="btn btn-primary" type="button" data-quick="task"><svg class="ico ico-sm"><use href="#i-plus"/></svg>Quick Add Task</button>
+    <a class="btn btn-success" href="/optimizer"><svg class="ico ico-sm"><use href="#i-zap"/></svg>Optimize Schedule</a>
+  </div>
+</div>
+
+<div class="stat-grid" id="statGrid"><div class="loading">Loading statistics…</div></div>
+
+<div class="grid grid-main">
+  <div class="card">
+    <div class="card-head"><h2><svg class="ico"><use href="#i-chart"/></svg>Task completion by project</h2><a href="/projects" class="small">All projects</a></div>
+    <div style="position:relative;height:280px"><canvas id="projectChart" aria-label="Tasks per project chart" role="img"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2><svg class="ico"><use href="#i-pie"/></svg>Task status</h2></div>
+    <div style="position:relative;height:280px"><canvas id="statusChart" aria-label="Task status chart" role="img"></canvas></div>
+  </div>
+</div>
+
+<div class="grid grid-3 mt">
+  <div class="card">
+    <div class="card-head"><h2><svg class="ico"><use href="#i-clock"/></svg>Upcoming deadlines</h2><a href="/calendar" class="small">Calendar</a></div>
+    <div class="list" id="upcomingList"></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2><svg class="ico"><use href="#i-folder"/></svg>Recent projects</h2><a href="/projects" class="small">View all</a></div>
+    <div class="list" id="recentProjects"></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2><svg class="ico"><use href="#i-activity"/></svg>Recent activity</h2></div>
+    <div class="list" id="activityFeed"></div>
+  </div>
+</div>
+
+<div class="grid grid-2 mt">
+  <div class="card">
+    <div class="card-head"><h2><svg class="ico"><use href="#i-alert"/></svg>Overdue tasks</h2><a href="/tasks?status=overdue" class="small">See all</a></div>
+    <div class="list" id="overdueList"></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2><svg class="ico"><use href="#i-zap"/></svg>Schedule optimization statistics</h2><a href="/optimizer" class="small">Open optimizer</a></div>
+    <div id="optStats"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

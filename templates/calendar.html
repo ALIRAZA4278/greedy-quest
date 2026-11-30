@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Deadlines &amp; Calendar</h1>
+    <p>Every task is placed on its deadline. Colors show whether it is overdue, due today, upcoming or completed.</p>
+  </div>
+</div>
+
+<div class="stat-grid" id="deadlineStats"></div>
+
+<div class="grid grid-main">
+  <div class="card">
+    <div class="cal-head">
+      <button class="icon-btn" type="button" id="calPrev" aria-label="Previous"><svg class="ico"><use href="#i-prev"/></svg></button>
+      <button class="icon-btn" type="button" id="calNext" aria-label="Next"><svg class="ico"><use href="#i-next"/></svg></button>
+      <h2 id="calTitle">—</h2>
+      <button class="btn btn-sm" type="button" id="calToday">Today</button>
+      <span class="spacer"></span>
+      <div class="seg" role="group" aria-label="Calendar view">
+        <button type="button" class="active" data-cal="month">Month</button>
+        <button type="button" data-cal="week">Week</button>
+      </div>
+    </div>
+    <div id="calendar"></div>
+    <div class="cal-legend">
+      <span><i style="background:var(--danger)"></i>Overdue</span>
+      <span><i style="background:var(--warning)"></i>Due today</span>
+      <span><i style="background:var(--primary)"></i>Upcoming / scheduled</span>
+      <span><i style="background:var(--success)"></i>Completed</span>
+    </div>
+  </div>
+
+  <div class="grid" style="align-content:start">
+    <div class="card"><div class="card-head"><h2><svg class="ico"><use href="#i-clock"/></svg>Due today</h2></div><div class="list" id="listToday"></div></div>
+    <div class="card"><div class="card-head"><h2><svg class="ico"><use href="#i-alert"/></svg>Overdue</h2></div><div class="list" id="listOverdue"></div></div>
+    <div class="card"><div class="card-head"><h2><svg class="ico"><use href="#i-calendar"/></svg>Upcoming (7 days)</h2></div><div class="list" id="listUpcoming"></div></div>
+    <div class="card"><div class="card-head"><h2><svg class="ico"><use href="#i-check-circle"/></svg>Recently completed</h2></div><div class="list" id="listCompleted"></div></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/calendar.js') }}"></script>
+{% endblock %}

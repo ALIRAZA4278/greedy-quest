@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="small" style="margin-bottom:10px"><a href="/projects">← All projects</a></p>
+<div id="projectDetail" data-project-id="{{ project_id }}"><div class="loading">Loading project…</div></div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/project_detail.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Algorithm Analysis</h1>
+    <p>The Activity Selection Greedy Algorithm behind the Schedule Optimizer: steps, pseudocode, complexity and a live execution trace.</p>
+  </div>
+  <div class="actions"><a class="btn btn-success" href="/optimizer"><svg class="ico ico-sm"><use href="#i-zap"/></svg>Use it in the optimizer</a></div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2><svg class="ico"><use href="#i-target"/></svg>The problem</h2></div>
+  <p>A team member has <b>n</b> tasks. Each task <i>i</i> has a fixed start time <code>s<sub>i</sub></code> and finish time <code>f<sub>i</sub></code>, and one person can only work on one task at a time.
+    Two tasks are <b>compatible</b> when they do not overlap, meaning one starts at or after the other finishes.
+    <b>Goal:</b> choose the largest possible set of mutually compatible tasks.</p>
+  <p class="muted" style="margin:0"><b>Greedy choice:</b> always take the compatible task that <b>finishes earliest</b>. It leaves the most time for the remaining tasks.</p>
+</div>
+
+<div class="card mt">
+  <div class="card-head"><h2><svg class="ico"><use href="#i-list"/></svg>Algorithm steps</h2></div>
+  <div class="steps-flow">
+    <div class="step-card"><p>Take the list of activities (tasks with start and finish times).</p></div>
+    <div class="step-card"><p>Sort the activities by <b>finish time</b>, ascending.</p></div>
+    <div class="step-card"><p>Select the first activity, the one that finishes earliest.</p></div>
+    <div class="step-card"><p>Check the remaining activities one by one, in sorted order.</p></div>
+    <div class="step-card"><p>Select an activity if <code>start ≥ lastFinish</code> of the previously selected one; otherwise reject it.</p></div>
+    <div class="step-card"><p>Return the selected activities, the maximum compatible set.</p></div>
+  </div>
+</div>
+
+<div class="grid grid-2 mt">
+  <div class="card">
+    <div class="card-head"><h2><svg class="ico"><use href="#i-code"/></svg>Pseudocode</h2></div>
+<pre class="code"><span class="k">ACTIVITY-SELECTION</span>(activities):
+  <span class="n">1.</span> Sort activities by finish time.
+  <span class="n">2.</span> Select the first activity.
+  <span class="n">3.</span> Set lastFinish = finish time of first activity.
+  <span class="n">4.</span> <span class="k">For each</span> remaining activity:
+       <span class="k">If</span> activity.start ≥ lastFinish:
+           Select activity.
+           Update lastFinish = activity.finish.
+  <span class="n">5.</span> <span class="k">Return</span> selected activities.</pre>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2><svg class="ico"><use href="#i-chart"/></svg>Complexity analysis</h2></div>
+    <div class="cx-cards">
+      <div class="cx"><span>Sorting</span><b>O(n log n)</b></div>
+      <div class="cx"><span>Selection</span><b>O(n)</b></div>
+      <div class="cx total"><span>Overall time</span><b>O(n log n)</b></div>
+      <div class="cx"><span>Space</span><b>O(n)</b></div>
+    </div>
+    <p style="margin-top:14px">Sorting the <i>n</i> activities by finish time costs <code>O(n log n)</code>. The selection loop looks at each activity once and does one comparison, which is <code>O(n)</code>.
+      The sort dominates, so the total is <code>O(n log n)</code>. Space is <code>O(n)</code> for the sorted list and the selected and rejected results.</p>
+  </div>
+</div>
+
+<div class="grid grid-2 mt">
+  <div class="card">
+    <div class="card-head"><h2><svg class="ico"><use href="#i-check-circle"/></svg>Why the greedy choice is optimal</h2></div>
+    <p><b>Greedy-choice property:</b> let <i>a</i> be the activity with the earliest finish time. Take any optimal schedule and replace its first activity with <i>a</i>.
+      Since <i>a</i> finishes no later, it cannot clash with anything that follows, and the schedule keeps the same size. So some optimal schedule always starts with <i>a</i>.</p>
+    <p style="margin:0"><b>Optimal substructure:</b> after choosing <i>a</i>, what remains is the same problem on the activities that start at or after <i>a</i> finishes. Applying the argument repeatedly proves the whole greedy schedule is optimal.</p>
+  </div>
+  <div class="card limits">
+    <div class="card-head"><h2><svg class="ico"><use href="#i-info"/></svg>What it does and does not optimize</h2></div>
+    <ul style="margin:0;padding-left:18px;color:var(--text-2)">
+      <li>It maximizes the <b>number</b> of non-overlapping tasks with <b>fixed</b> start and finish times for <b>one person</b>.</li>
+      <li>It does <b>not</b> weigh priority, duration or business value. Priority is shown in TaskFlow for information only. Weighting tasks would be the <i>Weighted Interval Scheduling</i> problem, which needs dynamic programming.</li>
+      <li>Deadlines do not change the order. <b>Hard deadline mode</b> only removes tasks that cannot finish in time <i>before</i> the algorithm runs.</li>
+      <li>It does not move tasks to new times. Rescheduling is a different problem.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card mt">
+  <div class="card-head">
+    <h2><svg class="ico"><use href="#i-play"/></svg>Interactive execution trace</h2>
+    <span class="small muted">Every decision below is returned by the Python backend.</span>
+  </div>
+  <div class="toolbar">
+    <select class="input" id="traceSource" aria-label="Data source" style="flex:0 1 300px">
+      <option value="textbook">Textbook example (CLRS, 11 activities)</option>
+      <option value="custom">Custom numbers…</option>
+    </select>
+    <input class="input" id="traceCustom" style="flex:1 1 320px" hidden value="1-4, 3-5, 0-6, 5-7, 3-9, 5-9, 6-10, 8-11, 8-12, 2-14, 12-16" aria-label="Custom activities as start-finish pairs">
+    <button class="btn btn-primary" type="button" id="traceRun"><svg class="ico ico-sm"><use href="#i-cpu"/></svg>Run trace</button>
+  </div>
+
+  <div id="traceArea" hidden>
+    <div class="trace-stage">
+      <div>
+        <div class="narration" id="narration"></div>
+        <div class="trace-controls">
+          <button class="btn btn-sm" type="button" id="tPrev"><svg class="ico ico-sm"><use href="#i-prev"/></svg>Previous</button>
+          <button class="btn btn-primary btn-sm" type="button" id="tPlay"><svg class="ico ico-sm"><use href="#i-play"/></svg>Auto play</button>
+          <button class="btn btn-sm" type="button" id="tNext">Next step<svg class="ico ico-sm"><use href="#i-next"/></svg></button>
+          <button class="btn btn-ghost btn-sm" type="button" id="tReset"><svg class="ico ico-sm"><use href="#i-refresh"/></svg>Reset</button>
+          <span class="small muted" id="tCounter" style="margin-left:auto"></span>
+        </div>
+        <div class="progress" style="margin-bottom:14px"><span id="tProgress"></span></div>
+        <div class="legend" id="traceLegend"></div>
+        <div class="timeline-scroll"><div class="timeline" id="traceTimeline"></div></div>
+      </div>
+      <div>
+        <h3 style="margin-bottom:8px">Activities sorted by finish time</h3>
+        <div class="table-wrap"><table class="table trace-table" id="traceTable">
+          <thead><tr><th>#</th><th>Activity</th><th>Start</th><th>Finish</th><th>Decision</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<details class="card mt" id="sourceCard">
+  <summary style="cursor:pointer;font-weight:650;display:flex;align-items:center;gap:8px"><svg class="ico"><use href="#i-code"/></svg>View the Python implementation (<code>algorithm/activity_selection.py</code>)</summary>
+  <pre class="code" id="sourceCode" style="margin-top:14px">Loading…</pre>
+</details>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/algorithm.js') }}"></script>
+{% endblock %}

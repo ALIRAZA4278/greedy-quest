@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · TaskFlow</title>
+  <meta name="description" content="TaskFlow: project scheduling and optimization with the Activity Selection Greedy Algorithm.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-page="{{ page }}">
+  {% include "partials/icons.html" %}
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <a class="brand" href="/">
+        <span class="brand-mark"><svg class="ico"><use href="#i-check-square"/></svg></span>
+        <span><b>TaskFlow</b><small>Plan · Manage · Optimize</small></span>
+      </a>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav">
+        <a href="/" class="{{ 'active' if page == 'dashboard' }}"><svg class="ico"><use href="#i-grid"/></svg>Dashboard</a>
+        <a href="/projects" class="{{ 'active' if page == 'projects' }}"><svg class="ico"><use href="#i-folder"/></svg>Projects</a>
+        <a href="/tasks" class="{{ 'active' if page == 'tasks' }}"><svg class="ico"><use href="#i-list"/></svg>Tasks</a>
+        <a href="/calendar" class="{{ 'active' if page == 'calendar' }}"><svg class="ico"><use href="#i-calendar"/></svg>Deadlines &amp; Calendar</a>
+        <a href="/team" class="{{ 'active' if page == 'team' }}"><svg class="ico"><use href="#i-users"/></svg>Team</a>
+      </nav>
+      <div class="nav-label">Optimization</div>
+      <nav class="nav">
+        <a href="/optimizer" class="{{ 'active' if page == 'optimizer' }}"><svg class="ico"><use href="#i-zap"/></svg>Schedule Optimizer<span class="badge-star">CORE</span></a>
+        <a href="/algorithm" class="{{ 'active' if page == 'algorithm' }}"><svg class="ico"><use href="#i-cpu"/></svg>Algorithm Analysis</a>
+      </nav>
+      <div class="sidebar-foot">
+        <b>Demo data</b>
+        Sample projects, tasks and team members are generated relative to today.
+        <button class="btn btn-dark btn-sm" type="button" id="resetDemoBtn"><svg class="ico ico-sm"><use href="#i-refresh"/></svg>Reset sample data</button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><svg class="ico"><use href="#i-menu"/></svg></button>
+        <span class="topbar-title">{{ title }}</span>
+        <div class="topbar-actions">
+          <button class="btn btn-sm" type="button" data-quick="project"><svg class="ico ico-sm"><use href="#i-folder-plus"/></svg><span class="hide-sm">New Project</span></button>
+          <button class="btn btn-primary btn-sm" type="button" data-quick="task"><svg class="ico ico-sm"><use href="#i-plus"/></svg>Add Task</button>
+          <div class="notif-wrap">
+            <button class="icon-btn" id="notifBtn" type="button" aria-label="Notifications" aria-haspopup="true" aria-expanded="false"><svg class="ico"><use href="#i-bell"/></svg><span class="dot" id="notifDot" hidden>0</span></button>
+            <div class="dropdown" id="notifPanel" hidden role="dialog" aria-label="Notifications"></div>
+          </div>
+        </div>
+      </header>
+
+      <main class="content" id="content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-box" id="modalBox"></div>
+  </div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/timeline.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

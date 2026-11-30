@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card opt-hero">
+  <h2 style="font-size:1.35rem;display:flex;align-items:center;gap:10px"><svg class="ico"><use href="#i-zap"/></svg>Schedule Optimizer</h2>
+  <p style="margin:6px 0 0;max-width:820px">Pick a project and a team member. TaskFlow treats each of their tasks as an activity with a fixed start and finish time, then runs the
+    <b style="color:#fff">Activity Selection Greedy Algorithm</b> in the Python backend to find the <b style="color:#fff">maximum number of tasks that do not overlap</b>.</p>
+
+  <div class="opt-controls">
+    <div class="field"><label class="label" for="optProject">1. Project</label>
+      <select class="input" id="optProject"><option value="all">All projects</option></select></div>
+    <div class="field"><label class="label" for="optMember">2. Team member</label>
+      <select class="input" id="optMember"><option value="all">All team members (optimized separately)</option></select></div>
+    <div class="field"><span class="label" id="modeLabel">Deadline mode</span>
+      <div class="mode-toggle" role="group" aria-labelledby="modeLabel">
+        <button type="button" class="active" data-mode="flexible" aria-pressed="true">Flexible</button>
+        <button type="button" data-mode="hard" aria-pressed="false">Hard deadline</button>
+      </div></div>
+    <div class="field"><span class="label">&nbsp;</span>
+      <button class="btn btn-success btn-lg" type="button" id="runBtn"><svg class="ico"><use href="#i-play"/></svg><span>Run optimization</span></button></div>
+  </div>
+  <div class="opt-actions">
+    <label class="switch"><input type="checkbox" id="optCompleted"><span class="track"></span>Include completed tasks</label>
+  </div>
+  <div class="opt-note" id="modeNote"><svg class="ico ico-sm"><use href="#i-info"/></svg><span></span></div>
+</div>
+
+<div class="card mt">
+  <div class="card-head">
+    <h2><svg class="ico"><use href="#i-list"/></svg>3. Eligible tasks <span class="badge plain" id="eligibleCount">0</span></h2>
+    <span class="small muted">These tasks will be submitted to the algorithm. Unassigned tasks are not included.</span>
+  </div>
+  <div id="eligible"><div class="loading">Loading tasks…</div></div>
+</div>
+
+<div class="warn-box" id="staleNote" hidden style="margin-top:18px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+  <span><svg class="ico ico-sm"><use href="#i-alert"/></svg> Tasks changed since the last optimization, so the results below may be out of date.</span>
+  <button class="btn btn-sm" type="button" id="rerunBtn"><svg class="ico ico-sm"><use href="#i-refresh"/></svg>Run optimization again</button>
+</div>
+
+<section id="results" hidden aria-live="polite">
+  <h2 style="font-size:1.2rem;margin:26px 0 12px">4. Optimized schedule</h2>
+  <div class="opt-summary" id="summary"></div>
+  <div id="memberResults"></div>
+</section>
+
+<div class="card mt">
+  <div class="card-head"><h2><svg class="ico"><use href="#i-activity"/></svg>Recent optimization runs</h2></div>
+  <div id="history"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/optimizer.js') }}"></script>
+{% endblock %}

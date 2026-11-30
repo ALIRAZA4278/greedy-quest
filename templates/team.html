@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Team</h1>
+    <p>Team members are assigned to tasks. Each person's schedule is optimized separately.</p>
+  </div>
+  <div class="actions">
+    <button class="btn btn-primary" type="button" id="addMember"><svg class="ico ico-sm"><use href="#i-plus"/></svg>Add team member</button>
+  </div>
+</div>
+<div id="teamList"><div class="loading">Loading team…</div></div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/team.js') }}"></script>
+{% endblock %}
