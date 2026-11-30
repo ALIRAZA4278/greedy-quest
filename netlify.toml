@@ -1,0 +1,16 @@
+# Netlify deployment of TaskFlow.
+# Netlify cannot run a Flask server, so build_static.py renders the pages and
+# bundles the Python backend; in the browser, Pyodide runs the same Flask app
+# with SQLite (data is stored in the visitor's browser via IndexedDB).
+
+[build]
+  command = "pip install -r requirements.txt && python build_static.py"
+  publish = "dist"
+
+[build.environment]
+  PYTHON_VERSION = "3.12"
+
+[[headers]]
+  for = "/py-bundle.json"
+  [headers.values]
+    Cache-Control = "no-cache"

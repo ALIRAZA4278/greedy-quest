@@ -2,7 +2,8 @@
 (() => {
   const { $, $$, icon, esc, api, empty } = TF;
   const root = $('#projectDetail');
-  const id = root.dataset.projectId;
+  // Server render sets data-project-id; the static (Netlify) page reads it from /projects/<id>
+  const id = root.dataset.projectId || (location.pathname.match(/\/projects\/(\d+)/) || [])[1];
   let project = null;
 
   function render() {

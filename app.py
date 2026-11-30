@@ -9,8 +9,6 @@ The SQLite database (database/taskflow.db) and sample data are created on first 
 """
 
 import os
-import threading
-import webbrowser
 from pathlib import Path
 
 from flask import Flask, abort, render_template
@@ -31,12 +29,19 @@ PAGES = {
 }
 
 
-def create_app(database_path=None) -> Flask:
+def create_app(database_path=None, static_build=False) -> Flask:
+    """static_build=True renders pages for the Netlify version (see build_static.py),
+    where this same Flask app runs in the browser through Pyodide."""
     app = Flask(__name__)
     app.config["DATABASE"] = str(database_path or os.environ.get("TASKFLOW_DB") or db.DEFAULT_DB_PATH)
+    app.config["STATIC_BUILD"] = static_build
     app.json.sort_keys = False
     db.init_app(app)
     app.register_blueprint(api)
+
+    @app.context_processor
+    def build_flags():
+        return {"static_build": app.config["STATIC_BUILD"]}
 
     def page(name, **extra):
         title = PAGES[name][0]
@@ -89,6 +94,9 @@ def create_app(database_path=None) -> Flask:
 app = create_app()
 
 if __name__ == "__main__":
+    import threading
+    import webbrowser
+
     port = int(os.environ.get("PORT", 5000))
     url = f"http://127.0.0.1:{port}"
     print(f"\n  TaskFlow is running at {url}\n  Press CTRL+C to stop.\n")

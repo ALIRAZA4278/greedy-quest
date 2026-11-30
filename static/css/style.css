@@ -435,6 +435,15 @@ pre.code .k { color: #93c5fd; font-weight: 600; } pre.code .c { color: #7a89b3; 
 .detail-list dt { color: var(--muted); font-weight: 500; }
 .detail-list dd { margin: 0; font-weight: 500; }
 
+.boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: rgba(244, 246, 251, .92); backdrop-filter: blur(6px); transition: opacity .35s; padding: 16px; }
+.boot.done { opacity: 0; pointer-events: none; }
+.boot-box { width: min(380px, 100%); background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow-lg); padding: 26px; display: grid; gap: 10px; justify-items: center; text-align: center; }
+.boot-box b { font-size: 1.1rem; }
+.boot-box span:not(.brand-mark) { color: var(--muted); font-size: .9rem; }
+.boot-box .progress { width: 100%; }
+.boot-box small { color: var(--muted); font-size: .76rem; }
+.boot-box .brand-mark .ico { color: #fff; }
+
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.98); } }
 @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } }

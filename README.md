@@ -81,6 +81,26 @@ Constraints such as `CHECK (finish_time > start_time)`, the allowed priority and
    ```
 5. The browser opens at **http://127.0.0.1:5000**. On first run the database and sample data are created automatically.
 
+## Live demo (Netlify)
+
+**https://taskflow-daa.netlify.app**
+
+Netlify only hosts static files and cannot run a Flask server, so the online version works differently from `python app.py`:
+
+- `build_static.py` renders every page with the real Flask templates into `dist/` and bundles the Python backend (`app.py`, `backend/`, `algorithm/`, `database/schema.sql`) together with the Flask wheels.
+- In the browser, `static/js/pybackend.js` loads **Pyodide** (CPython compiled to WebAssembly), creates the **same Flask app** and uses **SQLite** through Python's `sqlite3`. Every API call goes to Flask's test client instead of over the network.
+- The SQLite file is stored in the browser's IndexedDB, so data survives refreshes. Each visitor has their own copy of the data.
+- The first visit downloads about 15 MB (Python runtime); later visits are faster.
+
+Deploy again after changes:
+
+```bash
+python build_static.py
+netlify deploy --prod --dir dist
+```
+
+If the GitHub repo is connected to Netlify, `netlify.toml` runs the same build automatically on every push.
+
 ## The algorithm
 
 ```python

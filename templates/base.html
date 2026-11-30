@@ -36,6 +36,7 @@
       <div class="sidebar-foot">
         <b>Demo data</b>
         Sample projects, tasks and team members are generated relative to today.
+        {% if static_build %}<br><br>Online version: Flask + SQLite run in your browser (Pyodide). Your data is saved in this browser.{% endif %}
         <button class="btn btn-dark btn-sm" type="button" id="resetDemoBtn"><svg class="ico ico-sm"><use href="#i-refresh"/></svg>Reset sample data</button>
       </div>
     </aside>
@@ -66,6 +67,19 @@
   </div>
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
+  {% if static_build %}
+  <div class="boot" id="boot" role="status" aria-live="polite">
+    <div class="boot-box">
+      <span class="brand-mark"><svg class="ico"><use href="#i-check-square"/></svg></span>
+      <b>Starting TaskFlow</b>
+      <span id="bootText">Loading Python, Flask and SQLite in your browser…</span>
+      <div class="progress"><span id="bootBar" style="width:8%"></span></div>
+      <small>First visit downloads about 15 MB; later visits are faster.</small>
+    </div>
+  </div>
+  <script>window.TF_STATIC = true;</script>
+  <script src="{{ url_for('static', filename='js/pybackend.js') }}"></script>
+  {% endif %}
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
   <script src="{{ url_for('static', filename='js/timeline.js') }}"></script>
   {% block scripts %}{% endblock %}

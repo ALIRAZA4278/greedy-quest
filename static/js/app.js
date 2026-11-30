@@ -10,6 +10,17 @@ const TF = (() => {
 
   /* ---------------- API ---------------- */
   async function api(method, url, data) {
+    if (window.TF_STATIC) {
+      // Netlify build: the Flask backend runs in the browser (see pybackend.js)
+      const out = await PyBackend.request(method, url, data);
+      if (out.status >= 400) {
+        const err = new Error((out.body && out.body.error) || `Request failed (${out.status})`);
+        err.errors = out.body && out.body.errors;
+        err.status = out.status;
+        throw err;
+      }
+      return out.body;
+    }
     const res = await fetch(url, {
       method,
       headers: data !== undefined ? { 'Content-Type': 'application/json' } : undefined,
