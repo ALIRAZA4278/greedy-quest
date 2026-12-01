@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% if static_build %}<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>{% endif %}
 </head>
 <body data-page="{{ page }}">
   {% include "partials/icons.html" %}
@@ -46,6 +47,7 @@
         <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><svg class="ico"><use href="#i-menu"/></svg></button>
         <span class="topbar-title">{{ title }}</span>
         <div class="topbar-actions">
+          {% if static_build %}<span class="engine-pill" id="engineStatus" role="status" aria-live="polite" title="Python (Flask + SQLite) is starting in your browser"><span class="spin"></span><span id="engineText">Starting…</span></span>{% endif %}
           <button class="btn btn-sm" type="button" data-quick="project"><svg class="ico ico-sm"><use href="#i-folder-plus"/></svg><span class="hide-sm">New Project</span></button>
           <button class="btn btn-primary btn-sm" type="button" data-quick="task"><svg class="ico ico-sm"><use href="#i-plus"/></svg>Add Task</button>
           <div class="notif-wrap">
@@ -68,15 +70,6 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   {% if static_build %}
-  <div class="boot" id="boot" role="status" aria-live="polite">
-    <div class="boot-box">
-      <span class="brand-mark"><svg class="ico"><use href="#i-check-square"/></svg></span>
-      <b>Starting TaskFlow</b>
-      <span id="bootText">Loading Python, Flask and SQLite in your browser…</span>
-      <div class="progress"><span id="bootBar" style="width:8%"></span></div>
-      <small>First visit downloads about 15 MB; later visits are faster.</small>
-    </div>
-  </div>
   <script>window.TF_STATIC = true;</script>
   <script src="{{ url_for('static', filename='js/pybackend.js') }}"></script>
   {% endif %}

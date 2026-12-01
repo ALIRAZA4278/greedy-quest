@@ -9,9 +9,27 @@ const TF = (() => {
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   /* ---------------- API ---------------- */
+  /* Netlify build: responses are kept in localStorage so a returning visitor
+     sees their data instantly while Python boots; once Python is ready the
+     page refreshes itself with live data (stale-while-revalidate). */
+  const CACHE_PREFIX = 'tf-cache:';
+  let servedFromCache = false;
+  const cacheGet = (url) => { try { const v = localStorage.getItem(CACHE_PREFIX + url); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
+  const cacheSet = (url, body) => { try { localStorage.setItem(CACHE_PREFIX + url, JSON.stringify(body)); } catch (e) { /* storage full: ignore */ } };
+
   async function api(method, url, data) {
     if (window.TF_STATIC) {
-      // Netlify build: the Flask backend runs in the browser (see pybackend.js)
+      if (method === 'GET' && !PyBackend.isReady()) {
+        const cached = cacheGet(url);
+        if (cached !== null) {
+          if (!servedFromCache) {
+            servedFromCache = true;
+            PyBackend.init().then(() => changed()).catch(() => {});   // refresh with live data once ready
+          }
+          return cached;
+        }
+      }
+      // The Flask backend runs in the browser (see pybackend.js)
       const out = await PyBackend.request(method, url, data);
       if (out.status >= 400) {
         const err = new Error((out.body && out.body.error) || `Request failed (${out.status})`);
@@ -19,6 +37,7 @@ const TF = (() => {
         err.status = out.status;
         throw err;
       }
+      if (method === 'GET') cacheSet(url, out.body);
       return out.body;
     }
     const res = await fetch(url, {

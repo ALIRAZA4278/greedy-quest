@@ -15,12 +15,17 @@ const PyBackend = (() => {
   let ready = null;
   let pyodide = null;
   let handle = null;
+  let isReady = false;
 
-  function progress(text, pct) {
-    const t = document.getElementById('bootText');
-    const b = document.getElementById('bootBar');
-    if (t) t.textContent = text;
-    if (b) b.style.width = `${pct}%`;
+  /* No blocking screen: the page renders at once and a small badge in the top
+     bar shows the engine status until Python is ready. */
+  function progress(text, state = 'loading') {
+    const pill = document.getElementById('engineStatus');
+    const label = document.getElementById('engineText');
+    if (!pill || !label) return;
+    label.textContent = text;
+    pill.dataset.state = state;
+    if (state === 'ready') setTimeout(() => { pill.hidden = true; }, 1200);
   }
 
   function loadScript(src) {
@@ -38,11 +43,11 @@ const PyBackend = (() => {
   });
 
   async function boot() {
-    progress('Downloading Python…', 10);
+    progress('Starting…');
     await loadScript(`${PYODIDE_URL}pyodide.js`);
     pyodide = await window.loadPyodide({ indexURL: PYODIDE_URL });
 
-    progress('Installing Flask and SQLite…', 40);
+    progress('Loading Flask…');
     const bundle = await (await fetch('/py-bundle.json', { cache: 'no-cache' })).json();
     await pyodide.loadPackage(['sqlite3', 'jinja2', 'markupsafe']);
     // Flask & friends are pure-Python wheels shipped with the site (see build_static.py).
@@ -55,14 +60,14 @@ const PyBackend = (() => {
     }));
     pyodide.runPython('import importlib; importlib.invalidate_caches()');
 
-    progress('Loading TaskFlow backend…', 70);
+    progress('Loading backend…');
     Object.entries(bundle.files).forEach(([path, content]) => {
       const full = `/app/${path}`;
       pyodide.FS.mkdirTree(full.slice(0, full.lastIndexOf('/')));
       pyodide.FS.writeFile(full, content);
     });
 
-    progress('Opening the database…', 85);
+    progress('Opening database…');
     pyodide.FS.mkdirTree('/data');
     pyodide.FS.mount(pyodide.FS.filesystems.IDBFS, {}, '/data');
     await sync(true);
@@ -82,16 +87,15 @@ def _handle(method, url, body):
 `);
     handle = pyodide.globals.get('_handle');
     await sync(false);
-    progress('Ready', 100);
-    const overlay = document.getElementById('boot');
-    if (overlay) { overlay.classList.add('done'); setTimeout(() => overlay.remove(), 400); }
+    isReady = true;
+    progress('Ready', 'ready');
   }
 
   function init() {
     if (!ready) {
       ready = boot().catch((err) => {
         ready = null;
-        progress(`Could not start: ${err.message}`, 100);
+        progress('Engine failed, reload the page', 'error');
         throw err;
       });
     }
@@ -106,8 +110,8 @@ def _handle(method, url, body):
     return out;
   }
 
-  return { init, request };
+  return { init, request, isReady: () => isReady };
 })();
 
 // Start booting immediately (before the page asks for data) to save time.
-PyBackend.init().catch(() => { /* the overlay shows the error */ });
+PyBackend.init().catch(() => { /* the top-bar badge shows the error */ });
