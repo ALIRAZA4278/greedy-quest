@@ -115,6 +115,6 @@
   $('#calNext').addEventListener('click', () => move(1));
   $('#calToday').addEventListener('click', () => { cursor = new Date(); load(); });
   $$('[data-cal]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.cal)));
-  document.addEventListener('tf:changed', () => { TF.closeModal(); load(); });
+  TF.onChanged(() => { TF.closeModal(); load(); });
   load();
 })();

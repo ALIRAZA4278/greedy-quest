@@ -81,6 +81,7 @@
   }
 
   async function load() {
+    if (!id) { root.innerHTML = `<div class="card">${empty('Project not found', 'Open a project from the Projects page.', 'alert')}</div>`; return; }
     try {
       project = await api('GET', `/api/projects/${id}`);
       render();
@@ -89,6 +90,6 @@
     }
   }
 
-  document.addEventListener('tf:changed', load);
+  TF.onChanged(load);
   load();
 })();

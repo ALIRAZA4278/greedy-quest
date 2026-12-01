@@ -209,7 +209,7 @@
   $('#optCompleted').addEventListener('change', () => { loadEligible(); if (lastRun) $('#staleNote').hidden = false; });
   $('#runBtn').addEventListener('click', run);
   $('#rerunBtn').addEventListener('click', run);
-  document.addEventListener('tf:changed', async () => {
+  TF.onChanged(async () => {
     await loadSelectors();
     await loadEligible();
     if (lastRun) $('#staleNote').hidden = false;

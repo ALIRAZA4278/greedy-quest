@@ -42,6 +42,6 @@
   }
 
   $('#addMember').addEventListener('click', () => TF.openMemberForm());
-  document.addEventListener('tf:changed', load);
+  TF.onChanged(load);
   load();
 })();

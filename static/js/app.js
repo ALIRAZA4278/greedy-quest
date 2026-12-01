@@ -36,7 +36,16 @@ const TF = (() => {
     }
     return body;
   }
-  const changed = () => document.dispatchEvent(new CustomEvent('tf:changed'));
+  /* Page-scoped hooks. Pages register here instead of on `document` so that the
+     in-app navigation (static build) can drop the old page's listeners. */
+  const changeHandlers = new Set();
+  const leaveHandlers = new Set();
+  const onChanged = (fn) => changeHandlers.add(fn);
+  const onLeave = (fn) => leaveHandlers.add(fn);
+  function changed() {
+    document.dispatchEvent(new CustomEvent('tf:changed'));
+    changeHandlers.forEach((fn) => fn());
+  }
 
   /* ---------------- Formatting ---------------- */
   const toDate = (iso) => (iso instanceof Date ? iso : new Date(iso.length === 10 ? `${iso}T00:00` : iso));
@@ -340,7 +349,11 @@ const TF = (() => {
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { closeModal(); $('#notifPanel').hidden = true; setSidebar(false); }
     });
-    $$('[data-quick]').forEach((b) => b.addEventListener('click', () => (b.dataset.quick === 'task' ? openTaskForm() : openProjectForm())));
+    // Delegated, so quick-add buttons inside swapped-in page content keep working
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-quick]');
+      if (b) (b.dataset.quick === 'task' ? openTaskForm() : openProjectForm());
+    });
 
     const panel = $('#notifPanel');
     $('#notifBtn').addEventListener('click', (e) => {
@@ -368,6 +381,115 @@ const TF = (() => {
 
     document.addEventListener('tf:changed', loadNotifications);
     loadNotifications();
+    if (window.TF_STATIC) enableInAppNavigation();
+  }
+
+  /* ---------------- In-app navigation (Netlify build only) ----------------
+     In the static build the Python backend lives inside the page (Pyodide).
+     A normal link click would reload the page and boot Python again, so links
+     are intercepted: the new page's HTML is fetched, only #content is swapped,
+     and that page's script runs. Python keeps running across pages. */
+  const BASE_SCRIPTS = ['app.js', 'timeline.js', 'pybackend.js'];
+  const pageCache = new Map();       // pathname -> Promise<html>; static pages never change
+  let navToken = 0;                  // the most recent navigation wins
+
+  function fetchPage(href) {
+    const key = new URL(href, location.href).pathname;
+    if (!pageCache.has(key)) {
+      const p = fetch(key, { headers: { Accept: 'text/html' } }).then((res) => {
+        if (!res.ok || !(res.headers.get('content-type') || '').includes('text/html')) throw new Error('not a page');
+        return res.text();
+      });
+      p.catch(() => pageCache.delete(key));
+      pageCache.set(key, p);
+    }
+    return pageCache.get(key);
+  }
+
+  function prefetchNav() {
+    const run = () => $$('.sidebar .nav a').forEach((a) => fetchPage(a.href).catch(() => {}));
+    if ('requestIdleCallback' in window) requestIdleCallback(run); else setTimeout(run, 1500);
+  }
+
+  function isInternalLink(a, e) {
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return false;
+    if (a.target && a.target !== '_self') return false;
+    if (a.hasAttribute('download')) return false;
+    const url = new URL(a.href, location.href);
+    if (url.origin !== location.origin) return false;
+    if (/^\/(static|wheels)\//.test(url.pathname) || /\.(json|whl|py)$/.test(url.pathname)) return false;
+    if (url.pathname === location.pathname && url.search === location.search && url.hash) return false;
+    return true;
+  }
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = false;
+      s.dataset.page = '1';
+      s.onload = resolve;
+      s.onerror = () => reject(new Error(`Could not load ${src}`));
+      document.body.appendChild(s);
+    });
+  }
+
+  async function navigate(href, push = true) {
+    const token = ++navToken;
+    const content = $('#content');
+    content.style.opacity = '.55';
+    try {
+      const html = await fetchPage(href);
+      if (token !== navToken) return;          // a newer click took over
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const next = doc.getElementById('content');
+      if (!next) throw new Error('no content');
+
+      // Leave the old page
+      leaveHandlers.forEach((fn) => { try { fn(); } catch (e) { /* ignore */ } });
+      leaveHandlers.clear();
+      changeHandlers.clear();
+      closeModal();
+      $('#notifPanel').hidden = true;
+      setSidebar(false);
+      $$('script[data-page]').forEach((s) => s.remove());
+
+      // Swap in the new page
+      content.innerHTML = next.innerHTML;
+      document.title = doc.title;
+      document.body.dataset.page = doc.body.dataset.page || '';
+      $('.topbar-title').textContent = (doc.querySelector('.topbar-title') || {}).textContent || '';
+      const activeHref = (doc.querySelector('.sidebar .nav a.active') || {}).getAttribute?.('href');
+      $$('.sidebar .nav a').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === activeHref));
+      if (push) history.pushState({ tf: true }, '', href);
+      window.scrollTo(0, 0);
+
+      // Run the new page's scripts (libraries like Chart.js only load once)
+      const scripts = [...doc.querySelectorAll('script[src]')]
+        .map((s) => s.getAttribute('src'))
+        .filter((src) => !BASE_SCRIPTS.some((b) => src.endsWith(`/js/${b}`)));
+      for (const src of scripts) {
+        if (token !== navToken) return;
+        if (/chart\.umd/.test(src) && window.Chart) continue;
+        await loadScript(src);
+      }
+    } catch (err) {
+      if (token === navToken) location.href = href;   // fall back to a normal page load
+    } finally {
+      if (token === navToken) content.style.opacity = '';
+    }
+  }
+
+  function enableInAppNavigation() {
+    history.replaceState({ tf: true }, '', location.href);
+    prefetchNav();
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href]');
+      if (!isInternalLink(a, e)) return;
+      e.preventDefault();
+      navigate(a.href);
+    });
+    window.addEventListener('popstate', () => navigate(location.href, false));
   }
 
   function setSidebar(open) {
@@ -386,7 +508,7 @@ const TF = (() => {
   document.addEventListener('DOMContentLoaded', init);
 
   return {
-    $, $$, icon, esc, api, changed, toast, openModal, closeModal, confirmDialog,
+    $, $$, icon, esc, api, changed, onChanged, onLeave, toast, openModal, closeModal, confirmDialog,
     fmtDate, fmtShortDate, fmtTime, fmtDateTime, fmtRange, fmtDuration, relDays, isoLocal, isoLocalDT, toDate,
     statusBadge, priorityBadge, deadlineBadge, avatar, person, empty, options,
     openTaskForm, deleteTask, setTaskStatus, openTaskDetail, openProjectForm, deleteProject, openMemberForm, deleteMember,

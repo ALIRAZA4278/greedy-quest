@@ -83,6 +83,6 @@
     $$('.seg [data-view]').forEach((x) => x.classList.toggle('active', x === b));
     render();
   }));
-  document.addEventListener('tf:changed', load);
+  TF.onChanged(load);
   load();
 })();

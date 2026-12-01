@@ -86,6 +86,9 @@ def create_app(database_path=None, static_build=False) -> Flask:
 
     @app.errorhandler(404)
     def not_found(_e):
+        from flask import jsonify, request
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Endpoint not found."}), 404
         return render_template("404.html", page="", title="Page not found", pages=PAGES), 404
 
     return app

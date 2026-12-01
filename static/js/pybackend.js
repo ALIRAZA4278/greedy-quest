@@ -108,3 +108,6 @@ def _handle(method, url, body):
 
   return { init, request };
 })();
+
+// Start booting immediately (before the page asks for data) to save time.
+PyBackend.init().catch(() => { /* the overlay shows the error */ });

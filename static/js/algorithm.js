@@ -146,6 +146,7 @@
   $('#tReset').addEventListener('click', () => { stop(); go(0); });
   $('#tPlay').addEventListener('click', play);
 
+  TF.onLeave(stop);   // stop auto-play when navigating away
   loadMembers();
   run();
 })();

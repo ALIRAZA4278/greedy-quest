@@ -83,7 +83,7 @@
   });
   form.addEventListener('reset', () => setTimeout(() => { setOrder('asc'); load(); }, 0));
   $('#orderBtn').addEventListener('click', () => { setOrder(order === 'asc' ? 'desc' : 'asc'); load(); });
-  document.addEventListener('tf:changed', load);
+  TF.onChanged(load);
 
   loadFilters().then(load);
 })();
