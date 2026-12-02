@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="ur-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskFlow Algorithm: Line by Line</title>
+<style>
+:root{--bg:#f6f8fc;--surface:#fff;--text:#0f172a;--text2:#334155;--muted:#64748b;--border:#e2e8f0;--accent:#1d4ed8;--accent-soft:#e8efff;--ok:#16a34a;--ok-soft:#e7f7ed;--bad:#dc2626;--bad-soft:#fdecec;--warn-soft:#fff4e0;--code-bg:#0f1b3d;--code-text:#dbe4ff;--ln:#5b6b99;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1020;--surface:#121a33;--text:#e5e9f5;--text2:#c3cbe3;--muted:#8a96bd;--border:#26325a;--accent:#7aa2ff;--accent-soft:#1a2550;--ok:#4ade80;--ok-soft:#12301f;--bad:#f87171;--bad-soft:#3a1717;--warn-soft:#3a2a10;--code-bg:#0a1228;--code-text:#dbe4ff;--ln:#5b6b99;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1020;--surface:#121a33;--text:#e5e9f5;--text2:#c3cbe3;--muted:#8a96bd;--border:#26325a;--accent:#7aa2ff;--accent-soft:#1a2550;--ok:#4ade80;--ok-soft:#12301f;--bad:#f87171;--bad-soft:#3a1717;--warn-soft:#3a2a10;--code-bg:#0a1228;--code-text:#dbe4ff;--ln:#5b6b99;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+code{font-family:"Cascadia Code",Consolas,"SF Mono",monospace;font-size:.88em;background:var(--accent-soft);padding:.08em .35em;border-radius:5px}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1240px;margin:0 auto}
+nav.toc{position:sticky;top:0;height:100vh;overflow:auto;padding:28px 18px 28px 24px;border-right:1px solid var(--border);font-size:.86rem}
+nav.toc summary{cursor:pointer;font-weight:650;color:var(--text);padding:4px 0}
+@media (min-width:901px){nav.toc summary{display:none}}
+nav.toc h2{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:22px 0 8px}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li a{display:block;padding:4px 8px;border-radius:7px;color:var(--text2);text-decoration:none}
+nav.toc li a:hover{background:var(--accent-soft);color:var(--accent)}
+main{padding:36px 40px 80px;min-width:0}
+header.hero{background:var(--code-bg);color:#fff;border-radius:18px;padding:30px 32px;margin-bottom:30px}
+header.hero .eyebrow{font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:#93c5fd;font-weight:700}
+header.hero h1{margin:8px 0 6px;font-size:1.9rem;line-height:1.25}
+header.hero p{margin:0;color:#b9c7ef}
+header.hero .meta{margin-top:14px;font-size:.86rem;color:#93c5fd}
+h2.part{font-size:1.45rem;margin:44px 0 6px;padding-top:10px}
+h2.part small{display:block;font-size:.8rem;color:var(--muted);font-weight:500;margin-top:4px}
+h3{font-size:1.08rem;margin:0 0 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tag{font-size:.72rem;font-weight:700;background:var(--accent-soft);color:var(--accent);padding:3px 9px;border-radius:99px;white-space:nowrap}
+.block,.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 22px;margin:16px 0}
+pre.code{margin:0 0 14px;background:var(--code-bg);color:var(--code-text);border-radius:10px;padding:14px 0;overflow-x:auto;font:13.5px/1.6 "Cascadia Code",Consolas,"SF Mono",monospace}
+pre.code code{background:none;padding:0;font-size:inherit;display:block;min-width:max-content}
+.ln{display:inline-block;width:3.6em;padding-right:1.1em;text-align:right;color:var(--ln);user-select:none}
+.ln::before{content:attr(data-n)}
+.k{color:#c792ea}.s{color:#c3e88d}.d{color:#8fbf7f;font-style:italic}.c{color:#7a89b3;font-style:italic}.n{color:#f78c6c}.f{color:#82aaff}.b{color:#ffcb6b}
+.expl ul,.expl ol{margin:6px 0;padding-left:22px}
+.expl li{margin:5px 0;color:var(--text2)}
+.expl b,.card b{color:var(--text)}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.9rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);color:var(--accent);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+td.ok{color:var(--ok);font-weight:700}td.bad{color:var(--bad);font-weight:600}td.muted{color:var(--muted)}
+pre.diagram{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;overflow-x:auto;font:13.5px/1.55 "Cascadia Code",Consolas,monospace;color:var(--text2)}
+.qa details{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin:10px 0}
+.qa summary{cursor:pointer;font-weight:650}
+.qa p{margin:10px 0 2px;color:var(--text2)}
+.theme-btn{position:fixed;right:18px;bottom:18px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:99px;padding:8px 14px;font:inherit;font-size:.85rem;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+@media (max-width:900px){.layout{grid-template-columns:1fr}nav.toc{position:static;height:auto;border-right:0;border-bottom:1px solid var(--border);padding:18px 16px}main{padding:20px 16px 70px}header.hero{padding:22px 20px}header.hero h1{font-size:1.45rem}.block,.card{padding:16px 14px}}
+@media print{nav.toc,.theme-btn{display:none}.layout{display:block}pre.code{white-space:pre-wrap}.block{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="Contents"><details id="tocDetails"><summary>Contents (sections)</summary>
+  <h2>Shuru</h2><ol><li><a href="#overview">Files aur connections</a></li></ol>
+  <h2>Part 1 · activity_selection.py</h2><ol><li><a href="#as-doc">Docstring: file ka introduction</a></li><li><a href="#as-future">Future import</a></li><li><a href="#as-imports">Imports</a></li><li><a href="#as-format">default_format(): time ko readable banana</a></li><li><a href="#as-overlap">activities_overlap(): kya do tasks takrate hain?</a></li><li><a href="#as-sort">sort_by_finish_time(): Greedy ka pehla qadam</a></li><li><a href="#as-def">activity_selection(): function ki definition aur docstring</a></li><li><a href="#as-step1">Step 1: khaali list</a></li><li><a href="#as-step2">Step 2: sort by finish time</a></li><li><a href="#as-init">Shuruaati variables</a></li><li><a href="#as-loop">Loop: har activity ek baar</a></li><li><a href="#as-first">Pehli activity: hamesha select</a></li><li><a href="#as-compatible">Compatible: select karo</a></li><li><a href="#as-reject">Overlap: reject karo</a></li><li><a href="#as-record">Har faisle ka record (steps)</a></li><li><a href="#as-update">Lists update karna aur lastFinish aage barhana</a></li><li><a href="#as-after">last_finish_after</a></li><li><a href="#as-return">Step 6: result wapas karna</a></li><li><a href="#as-walk">Poora example</a></li><li><a href="#as-demo">_demo(): command line par example</a></li><li><a href="#as-main">if __name__ == "__main__"</a></li></ol>
+  <h2>Part 2 · schedule_optimizer.py</h2><ol><li><a href="#so-doc">Docstring, imports aur MODES</a></li><li><a href="#so-parse">parse_dt(): text ko date-time banana</a></li><li><a href="#so-view">_task_view(): result mein task ki shakal</a></li><li><a href="#so-def">optimize_member_schedule(): ek bande ka schedule</a></li><li><a href="#so-loop">Har task ko parhna</a></li><li><a href="#so-hard">Hard mode: deadline miss karne wale task nikalna</a></li><li><a href="#so-flex">Flexible mode: sirf warning</a></li><li><a href="#so-candidates">Task ko activity banana</a></li><li><a href="#so-run">Algorithm chalana</a></li><li><a href="#so-selected">Selected tasks, schedule order mein</a></li><li><a href="#so-rejected">Rejected tasks aur kis se takraye</a></li><li><a href="#so-metrics">Ginti aur time ka hisaab</a></li><li><a href="#so-trace">Trace: website ke liye step-by-step list</a></li><li><a href="#so-return">Final result</a></li><li><a href="#so-example">Example: Bilal ke tasks</a></li></ol>
+  <h2>Viva</h2><ol><li><a href="#summary">Short summary</a></li><li><a href="#qa">Sawal jawab</a></li></ol>
+</details></nav>
+<main>
+<header class="hero">
+  <div class="eyebrow">TaskFlow · Design &amp; Analysis of Algorithms</div>
+  <h1>Activity Selection algorithm: line by line explanation</h1>
+  <p><code style="background:#1c2a57;color:#dbe4ff">algorithm/activity_selection.py</code> aur <code style="background:#1c2a57;color:#dbe4ff">algorithm/schedule_optimizer.py</code> ki har line, aasaan zubaan mein.</p>
+  <div class="meta">Arham Ali (042) · Muneeb Ahmed (028) · BSCS Section A, Semester 4</div>
+</header>
+
+<section id="overview">
+<h2 class="part">Files aur connections</h2>
+<p>TaskFlow ka algorithm <b>do files</b> mein hai:</p>
+<pre class="diagram">algorithm/activity_selection.py   ← sirf Greedy algorithm (project ka "dimaag")
+algorithm/schedule_optimizer.py   ← tasks ko activities banata hai, deadline modes, har banda alag</pre>
+<p><b>Function kaun kisay call karta hai:</b></p>
+<pre class="diagram">Website: "Run optimization" button
+   └── backend/api.py  optimize()                       (har team member ke liye ek baar)
+          └── schedule_optimizer.py  optimize_member_schedule()
+                 ├── parse_dt(),  _task_view()
+                 └── activity_selection.py  activity_selection()
+                        ├── sort_by_finish_time()        ← O(n log n)
+                        └── default_format()             ← wajah ke message mein time
+
+Website: Algorithm Analysis page
+   └── backend/api.py  algorithm_trace()  →  activity_selection()
+
+Command line: python algorithm/activity_selection.py  →  _demo()  →  activity_selection()</pre>
+<p>Is document mein Part 1 ke liye yeh chhota example saath saath chalega (6 tasks):</p>
+<table>
+<tr><th>Task</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr>
+<tr><td>start</td><td>1</td><td>2</td><td>3</td><td>6</td><td>5</td><td>8</td></tr>
+<tr><td>finish</td><td>3</td><td>5</td><td>6</td><td>8</td><td>9</td><td>10</td></tr>
+</table>
+</section>
+
+<h2 class="part" id="part1">Part 1: activity_selection.py<small>Greedy algorithm, sirf algorithm, 166 lines</small></h2>
+<section class="block" id="as-doc"><h3><span class="tag">Lines 1–42</span> Docstring: file ka introduction</h3><pre class="code"><code><span class="ln" data-n="1"></span><span class="d">&quot;&quot;&quot;</span>
+<span class="ln" data-n="2"></span><span class="d">activity_selection.py - Activity Selection Problem (Greedy Algorithm)</span>
+<span class="ln" data-n="3"></span><span class="d">=====================================================================</span>
+<span class="ln" data-n="4"></span>
+<span class="ln" data-n="5"></span><span class="d">TaskFlow - Design and Analysis of Algorithms project.</span>
+<span class="ln" data-n="6"></span>
+<span class="ln" data-n="7"></span><span class="d">This file contains ONLY the Greedy Algorithm. It knows nothing about</span>
+<span class="ln" data-n="8"></span><span class="d">projects, deadlines, priorities or the database. TaskFlow&#x27;s schedule</span>
+<span class="ln" data-n="9"></span><span class="d">optimizer (schedule_optimizer.py) converts tasks into activities and</span>
+<span class="ln" data-n="10"></span><span class="d">calls `activity_selection()` from here.</span>
+<span class="ln" data-n="11"></span>
+<span class="ln" data-n="12"></span><span class="d">Run it on its own to see a demonstration:</span>
+<span class="ln" data-n="13"></span>
+<span class="ln" data-n="14"></span><span class="d">    python algorithm/activity_selection.py</span>
+<span class="ln" data-n="15"></span>
+<span class="ln" data-n="16"></span><span class="d">Problem</span>
+<span class="ln" data-n="17"></span><span class="d">-------</span>
+<span class="ln" data-n="18"></span><span class="d">Given n activities, each with a fixed start time and finish time, choose</span>
+<span class="ln" data-n="19"></span><span class="d">the LARGEST possible set of activities such that no two overlap</span>
+<span class="ln" data-n="20"></span><span class="d">(one person can only work on one task at a time).</span>
+<span class="ln" data-n="21"></span>
+<span class="ln" data-n="22"></span><span class="d">Greedy choice</span>
+<span class="ln" data-n="23"></span><span class="d">-------------</span>
+<span class="ln" data-n="24"></span><span class="d">Always pick the compatible activity that FINISHES EARLIEST. Finishing early</span>
+<span class="ln" data-n="25"></span><span class="d">leaves the most remaining time for everything after it.</span>
+<span class="ln" data-n="26"></span>
+<span class="ln" data-n="27"></span><span class="d">Compatibility rule:   next.start &gt;= last_selected.finish</span>
+<span class="ln" data-n="28"></span><span class="d">(a task may start exactly when the previous one finishes)</span>
+<span class="ln" data-n="29"></span>
+<span class="ln" data-n="30"></span><span class="d">Complexity</span>
+<span class="ln" data-n="31"></span><span class="d">----------</span>
+<span class="ln" data-n="32"></span><span class="d">  Sorting by finish time ...... O(n log n)</span>
+<span class="ln" data-n="33"></span><span class="d">  One scan of the activities .. O(n)</span>
+<span class="ln" data-n="34"></span><span class="d">  Overall time ................ O(n log n)</span>
+<span class="ln" data-n="35"></span><span class="d">  Space ....................... O(n)  (sorted list + selected/rejected lists)</span>
+<span class="ln" data-n="36"></span>
+<span class="ln" data-n="37"></span><span class="d">What it does NOT do</span>
+<span class="ln" data-n="38"></span><span class="d">-------------------</span>
+<span class="ln" data-n="39"></span><span class="d">It maximises the NUMBER of non-overlapping fixed-time activities. It does</span>
+<span class="ln" data-n="40"></span><span class="d">not weigh priorities, durations or deadlines; those are outside the</span>
+<span class="ln" data-n="41"></span><span class="d">classic Activity Selection Problem.</span>
+<span class="ln" data-n="42"></span><span class="d">&quot;&quot;&quot;</span>
+</code></pre><div class="expl">
+<ul>
+<li><code>&quot;&quot;&quot;</code> se <code>&quot;&quot;&quot;</code> tak ka text <b>docstring</b> hai. Python isay chalata nahi, yeh sirf parhne wale ke liye note hai.</li>
+<li><b>Lines 7–10:</b> sab se zaroori baat: is file mein <b>sirf Greedy algorithm</b> hai. Projects, deadlines, priority ya database ka is file ko kuch pata nahi. Yeh kaam <code>schedule_optimizer.py</code> karta hai (Part 2).</li>
+<li><b>Lines 16–20:</b> problem: n activities hain, har ek ka fixed start aur finish. Sab se <b>zyada</b> activities chuno jo aapas mein overlap na karein (ek banda ek waqt mein ek hi kaam kar sakta hai).</li>
+<li><b>Lines 22–28:</b> Greedy choice: hamesha woh activity uthao jo <b>sab se pehle khatam</b> ho. Rule: <code>next.start &gt;= last_selected.finish</code>. Matlab ek task theek usi waqt shuru ho sakta hai jab pichla khatam ho (3 par khatam, 3 par shuru = theek).</li>
+<li><b>Lines 30–35:</b> complexity: sorting <code>O(n log n)</code>, ek scan <code>O(n)</code>, total <code>O(n log n)</code>, space <code>O(n)</code>.</li>
+<li><b>Lines 37–41:</b> yeh algorithm kya <b>nahi</b> karta: sirf activities ki <b>ginti</b> maximum karta hai. Priority, duration ya deadline ko weight nahi deta. (Viva mein yeh point zaroor bolna.)</li>
+</ul></div></section>
+<section class="block" id="as-future"><h3><span class="tag">Line 44</span> Future import</h3><pre class="code"><code><span class="ln" data-n="44"></span><span class="k">from</span> __future__ <span class="k">import</span> annotations
+</code></pre><div class="expl">
+<ul>
+<li><code>from __future__ import annotations</code>: type hints (jaise <code>list[dict]</code> ya <code>dict | None</code>) ko Python foran check nahi karta, sirf text samajhta hai. Is se purane Python versions par bhi file bina error chal jaati hai.</li>
+<li>Algorithm par is ka koi asar nahi. Yeh sirf safety ke liye hai.</li>
+</ul></div></section>
+<section class="block" id="as-imports"><h3><span class="tag">Lines 46–47</span> Imports</h3><pre class="code"><code><span class="ln" data-n="46"></span><span class="k">from</span> datetime <span class="k">import</span> datetime
+<span class="ln" data-n="47"></span><span class="k">from</span> typing <span class="k">import</span> Any, Callable
+</code></pre><div class="expl">
+<ul>
+<li><b>Line 46:</b> <code>datetime</code>: TaskFlow mein tasks ka start aur finish <b>date-time</b> hota hai (jaise "Thu 03 Dec 09:00"). <code>default_format()</code> mein isi se check karte hain ke value date-time hai ya number.</li>
+<li><b>Line 47:</b> <code>Any</code> aur <code>Callable</code> sirf type hints ke liye hain: <code>Any</code> = koi bhi type, <code>Callable</code> = function. Program ke chalne par in ka koi kaam nahi.</li>
+<li>Koi bahar ki library nahi: sirf Python ki apni standard library.</li>
+</ul></div></section>
+<section class="block" id="as-format"><h3><span class="tag">Lines 50–56</span> default_format(): time ko readable banana</h3><pre class="code"><code><span class="ln" data-n="50"></span><span class="k">def</span> <span class="f">default_format</span>(value: Any) -&gt; <span class="b">str</span>:
+<span class="ln" data-n="51"></span>    <span class="d">&quot;&quot;&quot;Readable time for decision messages (datetimes or plain numbers).&quot;&quot;&quot;</span>
+<span class="ln" data-n="52"></span>    <span class="k">if</span> <span class="b">isinstance</span>(value, datetime):
+<span class="ln" data-n="53"></span>        <span class="k">return</span> value.strftime(<span class="s">&quot;</span><span class="s">%a</span><span class="s"> </span><span class="s">%d</span><span class="s"> </span><span class="s">%</span><span class="s">b </span><span class="s">%</span><span class="s">H:</span><span class="s">%</span><span class="s">M</span><span class="s">&quot;</span>)
+<span class="ln" data-n="54"></span>    <span class="k">if</span> <span class="b">isinstance</span>(value, <span class="b">float</span>) <span class="k">and</span> value.is_integer():
+<span class="ln" data-n="55"></span>        <span class="k">return</span> <span class="b">str</span>(<span class="b">int</span>(value))
+<span class="ln" data-n="56"></span>    <span class="k">return</span> <span class="b">str</span>(value)
+</code></pre><div class="expl">
+<ul>
+<li><b>Line 50:</b> ek value leta hai (number ya date-time) aur <b>string</b> wapas karta hai, jo decision ke message mein lagti hai.</li>
+<li><b>Lines 52–53:</b> agar value <code>datetime</code> hai to <code>strftime</code> se format karo: <code>%a</code> = din (Thu), <code>%d</code> = tareekh (03), <code>%b</code> = mahina (Dec), <code>%H:%M</code> = ghante:minute. Result jaisa: <code>"Thu 03 Dec 11:00"</code>.</li>
+<li><b>Lines 54–55:</b> agar value float hai magar poori (jaise <code>4.0</code>) to <code>"4"</code> dikhao, <code>"4.0"</code> nahi.</li>
+<li><b>Line 56:</b> baaqi sab (jaise integer <code>4</code>) ko seedha string bana do.</li>
+<li><b>Connection:</b> <code>activity_selection()</code> isay apne <code>fmt</code> parameter ke default ke taur par use karta hai (line 69), aur <code>schedule_optimizer.py</code> bhi isay import karta hai (deadline wale messages ke liye).</li>
+</ul></div></section>
+<section class="block" id="as-overlap"><h3><span class="tag">Lines 59–61</span> activities_overlap(): kya do tasks takrate hain?</h3><pre class="code"><code><span class="ln" data-n="59"></span><span class="k">def</span> <span class="f">activities_overlap</span>(a: <span class="b">dict</span>, b: <span class="b">dict</span>) -&gt; <span class="b">bool</span>:
+<span class="ln" data-n="60"></span>    <span class="d">&quot;&quot;&quot;True when two activities share time. Touching end-to-start is allowed.&quot;&quot;&quot;</span>
+<span class="ln" data-n="61"></span>    <span class="k">return</span> a[<span class="s">&quot;</span><span class="s">start</span><span class="s">&quot;</span>] &lt; b[<span class="s">&quot;</span><span class="s">finish</span><span class="s">&quot;</span>] <span class="k">and</span> b[<span class="s">&quot;</span><span class="s">start</span><span class="s">&quot;</span>] &lt; a[<span class="s">&quot;</span><span class="s">finish</span><span class="s">&quot;</span>]
+</code></pre><div class="expl">
+<ul>
+<li>Do activities <code>a</code> aur <code>b</code> tab overlap karti hain jab <b>dono shartein</b> sach hon: <code>a</code> ka start <code>b</code> ke finish se pehle ho, <b>aur</b> <code>b</code> ka start <code>a</code> ke finish se pehle ho.</li>
+<li>Strict <code>&lt;</code> use kiya hai, <code>&lt;=</code> nahi, is liye <b>touching allowed</b> hai: A (1–3) aur C (3–6): <code>1 &lt; 6</code> sach, magar <code>3 &lt; 3</code> jhoot, to overlap <b>nahi</b>.</li>
+<li><b>Example:</b> A (1–3) aur B (2–5): <code>1 &lt; 5</code> aur <code>2 &lt; 3</code> dono sach, to overlap hai.</li>
+<li><b>Connection:</b> greedy loop isay call <b>nahi</b> karta (wahan sirf <code>start &gt;= lastFinish</code> check hota hai). Yeh helper <code>tests/test_taskflow.py</code> mein use hota hai, taake check ho sake ke selected tasks mein sach mein koi overlap nahi.</li>
+</ul></div></section>
+<section class="block" id="as-sort"><h3><span class="tag">Lines 64–66</span> sort_by_finish_time(): Greedy ka pehla qadam</h3><pre class="code"><code><span class="ln" data-n="64"></span><span class="k">def</span> <span class="f">sort_by_finish_time</span>(activities: <span class="b">list</span>[<span class="b">dict</span>]) -&gt; <span class="b">list</span>[<span class="b">dict</span>]:
+<span class="ln" data-n="65"></span>    <span class="d">&quot;&quot;&quot;Step 2: sort by finish time, ascending. Timsort: O(n log n), stable.&quot;&quot;&quot;</span>
+<span class="ln" data-n="66"></span>    <span class="k">return</span> <span class="b">sorted</span>(activities, key=<span class="k">lambda</span> activity: activity[<span class="s">&quot;</span><span class="s">finish</span><span class="s">&quot;</span>])
+</code></pre><div class="expl">
+<ul>
+<li><b>Line 64:</b> activities ki list leta hai, nayi <b>sorted</b> list wapas karta hai (asli list nahi badalti).</li>
+<li><b>Line 66:</b> <code>sorted(..., key=lambda activity: activity["finish"])</code>: har activity ka <code>"finish"</code> nikal kar us ke hisaab se <b>chhote se bare</b> (ascending) sort karo. Yaani jo pehle khatam ho, woh pehle.</li>
+<li><code>lambda</code> ek chhota function hai jo bina naam ke likha jaata hai: "activity do, us ka finish wapas lo".</li>
+<li>Python ka sort <b>Timsort</b> hai: <code>O(n log n)</code>, aur <b>stable</b>: agar do activities ka finish barabar ho to unka purana order wahi rehta hai.</li>
+<li><b>Connection:</b> <code>activity_selection()</code> line 96 par isay call karta hai. Poore algorithm mein sab se mehenga kaam yahi hai.</li>
+</ul></div></section>
+<section class="block" id="as-def"><h3><span class="tag">Lines 69–92</span> activity_selection(): function ki definition aur docstring</h3><pre class="code"><code><span class="ln" data-n="69"></span><span class="k">def</span> <span class="f">activity_selection</span>(activities: <span class="b">list</span>[<span class="b">dict</span>], fmt: Callable[[Any], <span class="b">str</span>] = default_format) -&gt; <span class="b">dict</span>:
+<span class="ln" data-n="70"></span>    <span class="d">&quot;&quot;&quot;</span>
+<span class="ln" data-n="71"></span><span class="d">    Greedy Activity Selection.</span>
+<span class="ln" data-n="72"></span>
+<span class="ln" data-n="73"></span><span class="d">    Each activity is a dict with at least:  id, start, finish</span>
+<span class="ln" data-n="74"></span><span class="d">    (an optional &quot;label&quot; is used in the explanation messages).</span>
+<span class="ln" data-n="75"></span><span class="d">    start/finish may be numbers or datetime objects - anything comparable.</span>
+<span class="ln" data-n="76"></span>
+<span class="ln" data-n="77"></span><span class="d">    Steps</span>
+<span class="ln" data-n="78"></span><span class="d">      1. Take the list of activities.</span>
+<span class="ln" data-n="79"></span><span class="d">      2. Sort the activities by finish time.</span>
+<span class="ln" data-n="80"></span><span class="d">      3. Select the first activity (earliest finish).</span>
+<span class="ln" data-n="81"></span><span class="d">      4. Check the remaining activities one by one.</span>
+<span class="ln" data-n="82"></span><span class="d">      5. Select an activity if start &gt;= finish of the last selected activity,</span>
+<span class="ln" data-n="83"></span><span class="d">         otherwise reject it because it overlaps.</span>
+<span class="ln" data-n="84"></span><span class="d">      6. Return the selected activities.</span>
+<span class="ln" data-n="85"></span>
+<span class="ln" data-n="86"></span><span class="d">    Returns</span>
+<span class="ln" data-n="87"></span><span class="d">      sorted   - activities in finish-time order</span>
+<span class="ln" data-n="88"></span><span class="d">      selected - chosen activities (maximum compatible set)</span>
+<span class="ln" data-n="89"></span><span class="d">      rejected - skipped activities</span>
+<span class="ln" data-n="90"></span><span class="d">      count    - len(selected)</span>
+<span class="ln" data-n="91"></span><span class="d">      steps    - one record per examined activity with the decision and reason</span>
+<span class="ln" data-n="92"></span><span class="d">    &quot;&quot;&quot;</span>
+</code></pre><div class="expl">
+<ul>
+<li><b>Line 69:</b> do cheezein leta hai:
+  <ul>
+  <li><code>activities</code>: list jis mein har item ek dictionary hai, kam se kam <code>id</code>, <code>start</code>, <code>finish</code> ke saath. <code>label</code> optional hai (message mein naam dikhane ke liye).</li>
+  <li><code>fmt</code>: time ko text banane wala function. Default <code>default_format</code>. Is wajah se yahi function <b>numbers</b> (textbook example) aur <b>date-times</b> (TaskFlow tasks) dono par chal jaata hai.</li>
+  </ul></li>
+<li><b>Lines 70–92:</b> docstring mein algorithm ke <b>6 steps</b> likhe hain (yahi pseudocode hai), aur kya wapas aata hai: <code>sorted</code>, <code>selected</code>, <code>rejected</code>, <code>count</code>, <code>steps</code>.</li>
+<li>Code mein har step ke saath <code># Step 1</code>, <code># Step 2</code> jaise comments lage hain, taake docstring aur code ko milaya ja sake.</li>
+</ul></div></section>
+<section class="block" id="as-step1"><h3><span class="tag">Lines 93–94</span> Step 1: khaali list</h3><pre class="code"><code><span class="ln" data-n="93"></span>    <span class="k">if</span> <span class="k">not</span> activities:                                   <span class="c"># Step 1</span>
+<span class="ln" data-n="94"></span>        <span class="k">return</span> {<span class="s">&quot;</span><span class="s">sorted</span><span class="s">&quot;</span>: [], <span class="s">&quot;</span><span class="s">selected</span><span class="s">&quot;</span>: [], <span class="s">&quot;</span><span class="s">rejected</span><span class="s">&quot;</span>: [], <span class="s">&quot;</span><span class="s">count</span><span class="s">&quot;</span>: <span class="n">0</span>, <span class="s">&quot;</span><span class="s">steps</span><span class="s">&quot;</span>: []}
+</code></pre><div class="expl">
+<ul>
+<li>Agar koi activity hi nahi (<code>not activities</code> = list khaali), to foran khaali result wapas kar do: <code>count</code> 0.</li>
+<li>Is check ke baghair line 135 par <code>last["finish"]</code> chalane ki naubat nahi aati, magar khaali input ka saaf jawab dena acha design hai. Test <code>test_empty</code> isi ko check karta hai.</li>
+</ul></div></section>
+<section class="block" id="as-step2"><h3><span class="tag">Line 96</span> Step 2: sort by finish time</h3><pre class="code"><code><span class="ln" data-n="96"></span>    ordered = sort_by_finish_time(activities)            <span class="c"># Step 2 - O(n log n)</span>
+</code></pre><div class="expl">
+<ul>
+<li><code>ordered</code> = activities, finish time ke order mein (<code>sort_by_finish_time</code> se). Comment bata raha hai: <b>O(n log n)</b>.</li>
+<li><b>Example</b> (6 tasks): A (1–3), B (2–5), C (3–6), D (6–8), E (5–9), F (8–10). In ke finish 3, 5, 6, 8, 9, 10 hain, to order yahi rehta hai.</li>
+</ul></div></section>
+<section class="block" id="as-init"><h3><span class="tag">Lines 98–101</span> Shuruaati variables</h3><pre class="code"><code><span class="ln" data-n="98"></span>    selected: <span class="b">list</span>[<span class="b">dict</span>] = []
+<span class="ln" data-n="99"></span>    rejected: <span class="b">list</span>[<span class="b">dict</span>] = []
+<span class="ln" data-n="100"></span>    steps: <span class="b">list</span>[<span class="b">dict</span>] = []
+<span class="ln" data-n="101"></span>    last: <span class="b">dict</span> | <span class="k">None</span> = <span class="k">None</span>                             <span class="c"># last selected activity</span>
+</code></pre><div class="expl">
+<ul>
+<li><b>Lines 98–100:</b> teen khaali lists: <code>selected</code> (chune gaye), <code>rejected</code> (chhode gaye), <code>steps</code> (har faisle ka record).</li>
+<li><b>Line 101:</b> <code>last = None</code>: abhi tak koi activity select nahi hui. <code>last</code> hamesha <b>aakhri select hui activity</b> ko yaad rakhta hai. Pseudocode wala <code>lastFinish</code> asal mein <code>last["finish"]</code> hai.</li>
+<li><code>dict | None</code> ka matlab: <code>last</code> ya dictionary hoga ya <code>None</code>.</li>
+</ul></div></section>
+<section class="block" id="as-loop"><h3><span class="tag">Lines 103–104</span> Loop: har activity ek baar</h3><pre class="code"><code><span class="ln" data-n="103"></span>    <span class="k">for</span> position, activity <span class="k">in</span> <span class="b">enumerate</span>(ordered, start=<span class="n">1</span>):   <span class="c"># Steps 3-5 - O(n)</span>
+<span class="ln" data-n="104"></span>        name = activity.get(<span class="s">&quot;</span><span class="s">label</span><span class="s">&quot;</span>) <span class="k">or</span> <span class="b">str</span>(activity[<span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>])
+</code></pre><div class="expl">
+<ul>
+<li><b>Line 103:</b> sorted list par loop. <code>enumerate(ordered, start=1)</code> har activity ke saath us ka number bhi deta hai: 1, 2, 3, ... (<code>position</code>). Comment: <b>Steps 3–5, O(n)</b>.</li>
+<li><b>Line 104:</b> message mein dikhane ke liye naam: agar <code>label</code> hai (jaise "Design database schema") to woh, warna <code>id</code> (jaise "A1"). <code>or</code> yahan "agar pehla khaali ho to doosra lo" ka kaam karta hai.</li>
+</ul></div></section>
+<section class="block" id="as-first"><h3><span class="tag">Lines 105–108</span> Pehli activity: hamesha select</h3><pre class="code"><code><span class="ln" data-n="105"></span>        <span class="k">if</span> last <span class="k">is</span> <span class="k">None</span>:
+<span class="ln" data-n="106"></span>            decision = <span class="s">&quot;</span><span class="s">selected</span><span class="s">&quot;</span>
+<span class="ln" data-n="107"></span>            reason = (<span class="s">f</span><span class="s">&quot;</span><span class="s">{</span>name<span class="s">}</span><span class="s"> is selected first because it has the earliest finish time </span><span class="s">&quot;</span>
+<span class="ln" data-n="108"></span>                      <span class="s">f</span><span class="s">&quot;</span><span class="s">(</span><span class="s">{</span>fmt(activity[<span class="s">&#x27;</span><span class="s">finish</span><span class="s">&#x27;</span>])<span class="s">}</span><span class="s">).</span><span class="s">&quot;</span>)
+</code></pre><div class="expl">
+<ul>
+<li><b>Line 105:</b> <code>last is None</code> sirf <b>pehli</b> baar sach hota hai.</li>
+<li><b>Lines 106–108:</b> pehli activity (sab se pehle khatam hone wali) <b>hamesha select</b> hoti hai. Yahi Greedy choice hai. <code>reason</code> mein wajah likhi jaati hai: <i>"A is selected first because it has the earliest finish time (3)."</i></li>
+<li><code>f"..."</code> ek <b>f-string</b> hai: <code>{...}</code> ke andar ki value text mein lag jaati hai.</li>
+</ul></div></section>
+<section class="block" id="as-compatible"><h3><span class="tag">Lines 109–113</span> Compatible: select karo</h3><pre class="code"><code><span class="ln" data-n="109"></span>        <span class="k">elif</span> activity[<span class="s">&quot;</span><span class="s">start</span><span class="s">&quot;</span>] &gt;= last[<span class="s">&quot;</span><span class="s">finish</span><span class="s">&quot;</span>]:
+<span class="ln" data-n="110"></span>            decision = <span class="s">&quot;</span><span class="s">selected</span><span class="s">&quot;</span>
+<span class="ln" data-n="111"></span>            last_name = last.get(<span class="s">&quot;</span><span class="s">label</span><span class="s">&quot;</span>) <span class="k">or</span> <span class="b">str</span>(last[<span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>])
+<span class="ln" data-n="112"></span>            reason = (<span class="s">f</span><span class="s">&quot;</span><span class="s">{</span>name<span class="s">}</span><span class="s"> is selected: it starts at </span><span class="s">{</span>fmt(activity[<span class="s">&#x27;</span><span class="s">start</span><span class="s">&#x27;</span>])<span class="s">}</span><span class="s">, at or after </span><span class="s">&quot;</span>
+<span class="ln" data-n="113"></span>                      <span class="s">f</span><span class="s">&quot;</span><span class="s">{</span>last_name<span class="s">}</span><span class="s"> finishes (</span><span class="s">{</span>fmt(last[<span class="s">&#x27;</span><span class="s">finish</span><span class="s">&#x27;</span>])<span class="s">}</span><span class="s">).</span><span class="s">&quot;</span>)
+</code></pre><div class="expl">
+<ul>
+<li><b>Line 109:</b> yahi poore algorithm ka <b>dil</b> hai: <code>activity["start"] &gt;= last["finish"]</code>. Agar yeh activity pichli select hui activity ke khatam hone ke <b>baad ya theek usi waqt</b> shuru hoti hai, to compatible hai.</li>
+<li><code>&gt;=</code> ki wajah se touching allowed hai (finish 3, start 3).</li>
+<li><b>Lines 110–113:</b> decision <code>"selected"</code>, aur wajah: <i>"C is selected: it starts at 3, at or after A finishes (3)."</i></li>
+</ul></div></section>
+<section class="block" id="as-reject"><h3><span class="tag">Lines 114–118</span> Overlap: reject karo</h3><pre class="code"><code><span class="ln" data-n="114"></span>        <span class="k">else</span>:
+<span class="ln" data-n="115"></span>            decision = <span class="s">&quot;</span><span class="s">rejected</span><span class="s">&quot;</span>
+<span class="ln" data-n="116"></span>            last_name = last.get(<span class="s">&quot;</span><span class="s">label</span><span class="s">&quot;</span>) <span class="k">or</span> <span class="b">str</span>(last[<span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>])
+<span class="ln" data-n="117"></span>            reason = (<span class="s">f</span><span class="s">&quot;</span><span class="s">{</span>name<span class="s">}</span><span class="s"> is rejected: it starts at </span><span class="s">{</span>fmt(activity[<span class="s">&#x27;</span><span class="s">start</span><span class="s">&#x27;</span>])<span class="s">}</span><span class="s">, before </span><span class="s">&quot;</span>
+<span class="ln" data-n="118"></span>                      <span class="s">f</span><span class="s">&quot;</span><span class="s">{</span>last_name<span class="s">}</span><span class="s"> finishes at </span><span class="s">{</span>fmt(last[<span class="s">&#x27;</span><span class="s">finish</span><span class="s">&#x27;</span>])<span class="s">}</span><span class="s">, so they overlap.</span><span class="s">&quot;</span>)
+</code></pre><div class="expl">
+<ul>
+<li><b>Line 114:</b> <code>else</code>: start pichle finish se <b>pehle</b> hai, yaani overlap.</li>
+<li><b>Lines 115–118:</b> decision <code>"rejected"</code>, aur wajah mein woh task bhi likha jaata hai jis se takraya: <i>"B is rejected: it starts at 2, before A finishes at 3, so they overlap."</i></li>
+<li>Note: sirf <b>aakhri select</b> hui activity se compare karna kaafi hai. Kyun? Kyunke list finish time se sorted hai, to pehle select hui saari activities us se bhi pehle khatam ho chuki hain.</li>
+</ul></div></section>
+<section class="block" id="as-record"><h3><span class="tag">Lines 120–127</span> Har faisle ka record (steps)</h3><pre class="code"><code><span class="ln" data-n="120"></span>        steps.append({
+<span class="ln" data-n="121"></span>            <span class="s">&quot;</span><span class="s">step</span><span class="s">&quot;</span>: position,
+<span class="ln" data-n="122"></span>            <span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>: activity[<span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>],
+<span class="ln" data-n="123"></span>            <span class="s">&quot;</span><span class="s">decision</span><span class="s">&quot;</span>: decision,
+<span class="ln" data-n="124"></span>            <span class="s">&quot;</span><span class="s">reason</span><span class="s">&quot;</span>: reason,
+<span class="ln" data-n="125"></span>            <span class="s">&quot;</span><span class="s">compared_with</span><span class="s">&quot;</span>: <span class="k">None</span> <span class="k">if</span> last <span class="k">is</span> <span class="k">None</span> <span class="k">else</span> last[<span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>],
+<span class="ln" data-n="126"></span>            <span class="s">&quot;</span><span class="s">last_finish_before</span><span class="s">&quot;</span>: <span class="k">None</span> <span class="k">if</span> last <span class="k">is</span> <span class="k">None</span> <span class="k">else</span> last[<span class="s">&quot;</span><span class="s">finish</span><span class="s">&quot;</span>],
+<span class="ln" data-n="127"></span>        })
+</code></pre><div class="expl">
+<ul>
+<li>Har activity ke liye ek dictionary <code>steps</code> list mein jorte hain:</li>
+</ul>
+<table>
+<tr><th>Key</th><th>Matlab</th></tr>
+<tr><td><code>"step"</code></td><td>kaunsa qadam (1, 2, 3...)</td></tr>
+<tr><td><code>"id"</code></td><td>activity ka id</td></tr>
+<tr><td><code>"decision"</code></td><td><code>"selected"</code> ya <code>"rejected"</code></td></tr>
+<tr><td><code>"reason"</code></td><td>wajah, insaani zubaan mein</td></tr>
+<tr><td><code>"compared_with"</code></td><td>kis activity se compare hua (pehli baar <code>None</code>)</td></tr>
+<tr><td><code>"last_finish_before"</code></td><td>is faisle se <b>pehle</b> lastFinish kya tha</td></tr>
+</table>
+<ul>
+<li><code>None if last is None else last["id"]</code> ek <b>one-line if/else</b> hai: pehli activity ke waqt koi "pichli" nahi hoti, is liye <code>None</code>.</li>
+<li><b>Connection:</b> website ka <b>Algorithm Analysis</b> page aur Optimizer ka <b>step-by-step trace</b> isi list se bante hain. <code>compared_with</code> se optimizer batata hai ke rejected task <b>kis task</b> se takraya.</li>
+</ul></div></section>
+<section class="block" id="as-update"><h3><span class="tag">Lines 129–133</span> Lists update karna aur lastFinish aage barhana</h3><pre class="code"><code><span class="ln" data-n="129"></span>        <span class="k">if</span> decision == <span class="s">&quot;</span><span class="s">selected</span><span class="s">&quot;</span>:
+<span class="ln" data-n="130"></span>            selected.append(activity)
+<span class="ln" data-n="131"></span>            last = activity
+<span class="ln" data-n="132"></span>        <span class="k">else</span>:
+<span class="ln" data-n="133"></span>            rejected.append(activity)
+</code></pre><div class="expl">
+<ul>
+<li><b>Lines 129–131:</b> select hui to <code>selected</code> mein joro aur <code>last = activity</code>. Yahi pseudocode ka <b>"update lastFinish"</b> hai (ab <code>last["finish"]</code> nayi activity ka finish hai).</li>
+<li><b>Lines 132–133:</b> reject hui to sirf <code>rejected</code> mein. <code>last</code> <b>nahi</b> badalta.</li>
+</ul></div></section>
+<section class="block" id="as-after"><h3><span class="tag">Line 135</span> last_finish_after</h3><pre class="code"><code><span class="ln" data-n="135"></span>        steps[-<span class="n">1</span>][<span class="s">&quot;</span><span class="s">last_finish_after</span><span class="s">&quot;</span>] = last[<span class="s">&quot;</span><span class="s">finish</span><span class="s">&quot;</span>]
+</code></pre><div class="expl">
+<ul>
+<li>Abhi jo step <code>steps</code> mein joda tha (<code>steps[-1]</code> = list ka aakhri item), us mein <code>"last_finish_after"</code> bhi likh do: is faisle ke <b>baad</b> lastFinish kya hai.</li>
+<li>Yeh value website par timeline ki <b>neeli line</b> ("lastFinish = 7") banane mein kaam aati hai.</li>
+</ul></div></section>
+<section class="block" id="as-return"><h3><span class="tag">Lines 137–143</span> Step 6: result wapas karna</h3><pre class="code"><code><span class="ln" data-n="137"></span>    <span class="k">return</span> {                                             <span class="c"># Step 6</span>
+<span class="ln" data-n="138"></span>        <span class="s">&quot;</span><span class="s">sorted</span><span class="s">&quot;</span>: ordered,
+<span class="ln" data-n="139"></span>        <span class="s">&quot;</span><span class="s">selected</span><span class="s">&quot;</span>: selected,
+<span class="ln" data-n="140"></span>        <span class="s">&quot;</span><span class="s">rejected</span><span class="s">&quot;</span>: rejected,
+<span class="ln" data-n="141"></span>        <span class="s">&quot;</span><span class="s">count</span><span class="s">&quot;</span>: <span class="b">len</span>(selected),
+<span class="ln" data-n="142"></span>        <span class="s">&quot;</span><span class="s">steps</span><span class="s">&quot;</span>: steps,
+<span class="ln" data-n="143"></span>    }
+</code></pre><div class="expl">
+<ul>
+<li>Final answer ek dictionary: <code>sorted</code> (finish order), <code>selected</code>, <code>rejected</code>, <code>count</code> = <code>len(selected)</code> (maximum ginti), aur <code>steps</code>.</li>
+<li><b>Connection:</b> <code>schedule_optimizer.py</code> line 83 isay call karta hai, aur <code>backend/api.py</code> line 595 (<code>/api/algorithm/trace</code>) bhi.</li>
+</ul></div></section>
+<div class="card">
+<h3 id="as-walk">Poora example, step by step</h3>
+<p>6 tasks, finish time ke order mein. <code>lastFinish</code> ka matlab <code>last["finish"]</code> hai.</p>
+<table>
+<tr><th>Step</th><th>Task</th><th>start – finish</th><th>Check (line 109)</th><th>Decision</th><th>lastFinish baad mein</th></tr>
+<tr><td>1</td><td>A</td><td>1 – 3</td><td>pehli activity (line 105)</td><td class="ok">Selected</td><td>3</td></tr>
+<tr><td>2</td><td>B</td><td>2 – 5</td><td><code>2 &gt;= 3</code> ✗</td><td class="bad">Rejected (A se takraya)</td><td>3</td></tr>
+<tr><td>3</td><td>C</td><td>3 – 6</td><td><code>3 &gt;= 3</code> ✓</td><td class="ok">Selected</td><td>6</td></tr>
+<tr><td>4</td><td>D</td><td>6 – 8</td><td><code>6 &gt;= 6</code> ✓</td><td class="ok">Selected</td><td>8</td></tr>
+<tr><td>5</td><td>E</td><td>5 – 9</td><td><code>5 &gt;= 8</code> ✗</td><td class="bad">Rejected (D se takraya)</td><td>8</td></tr>
+<tr><td>6</td><td>F</td><td>8 – 10</td><td><code>8 &gt;= 8</code> ✓</td><td class="ok">Selected</td><td>10</td></tr>
+</table>
+<p>Answer: <b>count = 4</b> (A, C, D, F). Yahi maximum hai: tests mein brute force (har combination check karna) se bhi yahi ginti aati hai.</p>
+</div>
+<section class="block" id="as-demo"><h3><span class="tag">Lines 146–162</span> _demo(): command line par example</h3><pre class="code"><code><span class="ln" data-n="146"></span><span class="k">def</span> <span class="f">_demo</span>() -&gt; <span class="k">None</span>:
+<span class="ln" data-n="147"></span>    <span class="c"># Classic textbook example (Cormen et al., Introduction to Algorithms)</span>
+<span class="ln" data-n="148"></span>    data = [(<span class="n">1</span>, <span class="n">4</span>), (<span class="n">3</span>, <span class="n">5</span>), (<span class="n">0</span>, <span class="n">6</span>), (<span class="n">5</span>, <span class="n">7</span>), (<span class="n">3</span>, <span class="n">9</span>), (<span class="n">5</span>, <span class="n">9</span>),
+<span class="ln" data-n="149"></span>            (<span class="n">6</span>, <span class="n">10</span>), (<span class="n">8</span>, <span class="n">11</span>), (<span class="n">8</span>, <span class="n">12</span>), (<span class="n">2</span>, <span class="n">14</span>), (<span class="n">12</span>, <span class="n">16</span>)]
+<span class="ln" data-n="150"></span>    activities = [{<span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>: <span class="s">f</span><span class="s">&quot;</span><span class="s">A</span><span class="s">{</span>i<span class="s">}</span><span class="s">&quot;</span>, <span class="s">&quot;</span><span class="s">start</span><span class="s">&quot;</span>: s, <span class="s">&quot;</span><span class="s">finish</span><span class="s">&quot;</span>: f} <span class="k">for</span> i, (s, f) <span class="k">in</span> <span class="b">enumerate</span>(data, <span class="n">1</span>)]
+<span class="ln" data-n="151"></span>
+<span class="ln" data-n="152"></span>    result = activity_selection(activities)
+<span class="ln" data-n="153"></span>    <span class="b">print</span>(<span class="s">&quot;</span><span class="s">Activity Selection - Greedy Algorithm</span><span class="s">\n</span><span class="s">&quot;</span>)
+<span class="ln" data-n="154"></span>    <span class="b">print</span>(<span class="s">&quot;</span><span class="s">Sorted by finish time:</span><span class="s">&quot;</span>,
+<span class="ln" data-n="155"></span>          <span class="s">&quot;</span><span class="s">, </span><span class="s">&quot;</span>.join(<span class="s">f</span><span class="s">&quot;</span><span class="s">{</span>a[<span class="s">&#x27;</span><span class="s">id</span><span class="s">&#x27;</span>]<span class="s">}</span><span class="s">(</span><span class="s">{</span>a[<span class="s">&#x27;</span><span class="s">start</span><span class="s">&#x27;</span>]<span class="s">}</span><span class="s">-</span><span class="s">{</span>a[<span class="s">&#x27;</span><span class="s">finish</span><span class="s">&#x27;</span>]<span class="s">}</span><span class="s">)</span><span class="s">&quot;</span> <span class="k">for</span> a <span class="k">in</span> result[<span class="s">&quot;</span><span class="s">sorted</span><span class="s">&quot;</span>]))
+<span class="ln" data-n="156"></span>    <span class="b">print</span>()
+<span class="ln" data-n="157"></span>    <span class="k">for</span> step <span class="k">in</span> result[<span class="s">&quot;</span><span class="s">steps</span><span class="s">&quot;</span>]:
+<span class="ln" data-n="158"></span>        tag = <span class="s">&quot;</span><span class="s">SELECT</span><span class="s">&quot;</span> <span class="k">if</span> step[<span class="s">&quot;</span><span class="s">decision</span><span class="s">&quot;</span>] == <span class="s">&quot;</span><span class="s">selected</span><span class="s">&quot;</span> <span class="k">else</span> <span class="s">&quot;</span><span class="s">reject</span><span class="s">&quot;</span>
+<span class="ln" data-n="159"></span>        <span class="b">print</span>(<span class="s">f</span><span class="s">&quot;</span><span class="s">{</span>step[<span class="s">&#x27;</span><span class="s">step</span><span class="s">&#x27;</span>]<span class="s">:</span><span class="s">&gt;3</span><span class="s">}</span><span class="s">. [</span><span class="s">{</span>tag<span class="s">}</span><span class="s">] </span><span class="s">{</span>step[<span class="s">&#x27;</span><span class="s">reason</span><span class="s">&#x27;</span>]<span class="s">}</span><span class="s">&quot;</span>)
+<span class="ln" data-n="160"></span>    <span class="b">print</span>(<span class="s">f</span><span class="s">&quot;</span><span class="s">\n</span><span class="s">Maximum non-overlapping activities: </span><span class="s">{</span>result[<span class="s">&#x27;</span><span class="s">count</span><span class="s">&#x27;</span>]<span class="s">}</span><span class="s"> -&gt; </span><span class="s">&quot;</span>
+<span class="ln" data-n="161"></span>          <span class="s">f</span><span class="s">&quot;</span><span class="s">{</span><span class="s">&#x27;</span><span class="s">, </span><span class="s">&#x27;</span>.join(a[<span class="s">&#x27;</span><span class="s">id</span><span class="s">&#x27;</span>] <span class="k">for</span> a <span class="k">in</span> result[<span class="s">&#x27;</span><span class="s">selected</span><span class="s">&#x27;</span>])<span class="s">}</span><span class="s">&quot;</span>)
+<span class="ln" data-n="162"></span>    <span class="b">print</span>(<span class="s">&quot;</span><span class="s">Time complexity O(n log n), space O(n)</span><span class="s">&quot;</span>)
+</code></pre><div class="expl">
+<ul>
+<li><b>Line 146:</b> naam <code>_</code> se shuru hota hai: yeh "andar ka" function hai, bahar se use karne ke liye nahi.</li>
+<li><b>Lines 148–149:</b> textbook (CLRS, Cormen) ka example: 11 activities <code>(start, finish)</code> ke jore.</li>
+<li><b>Line 150:</b> <b>list comprehension</b>: har jore se dictionary banao. <code>enumerate(data, 1)</code> se number 1 se shuru, to ids <code>A1</code>...<code>A11</code>.</li>
+<li><b>Line 152:</b> algorithm chalao.</li>
+<li><b>Lines 154–155:</b> sorted order print: <code>", ".join(...)</code> saare items ko comma se jorta hai.</li>
+<li><b>Lines 157–159:</b> har step print karo: <code>SELECT</code> ya <code>reject</code> aur wajah. <code>{step['step']:&gt;3}</code> number ko 3 jagah mein right-align karta hai, taake line seedhi rahe.</li>
+<li><b>Lines 160–162:</b> final answer aur complexity print.</li>
+<li><b>Output:</b> <code>Maximum non-overlapping activities: 4 -&gt; A1, A4, A8, A11</code></li>
+</ul></div></section>
+<section class="block" id="as-main"><h3><span class="tag">Lines 165–166</span> if __name__ == "__main__"</h3><pre class="code"><code><span class="ln" data-n="165"></span><span class="k">if</span> __name__ == <span class="s">&quot;</span><span class="s">__main__</span><span class="s">&quot;</span>:
+<span class="ln" data-n="166"></span>    _demo()
+</code></pre><div class="expl">
+<ul>
+<li>Yeh hissa <b>sirf tab</b> chalta hai jab file seedha chalayi jaaye: <code>python algorithm/activity_selection.py</code>.</li>
+<li>Jab website (<code>schedule_optimizer.py</code> ya <code>api.py</code>) isay <code>import</code> karti hai to <code>_demo()</code> <b>nahi</b> chalta, is liye website par kuch print nahi hota.</li>
+<li>Viva mein teacher ko algorithm alag se dikhana ho to yahi command chalayein.</li>
+</ul></div></section>
+
+<h2 class="part" id="part2">Part 2: schedule_optimizer.py<small>TaskFlow ke tasks par algorithm lagana, 132 lines</small></h2>
+<section class="block" id="so-doc"><h3><span class="tag">Lines 1–24</span> Docstring, imports aur MODES</h3><pre class="code"><code><span class="ln" data-n="1"></span><span class="d">&quot;&quot;&quot;</span>
+<span class="ln" data-n="2"></span><span class="d">schedule_optimizer.py - Applies the Activity Selection algorithm to TaskFlow tasks.</span>
+<span class="ln" data-n="3"></span>
+<span class="ln" data-n="4"></span><span class="d">Responsibilities</span>
+<span class="ln" data-n="5"></span><span class="d">  * convert tasks (from the database) into activities (start, finish)</span>
+<span class="ln" data-n="6"></span><span class="d">  * deadline modes:</span>
+<span class="ln" data-n="7"></span><span class="d">      - hard:     tasks that cannot finish by their deadline are removed</span>
+<span class="ln" data-n="8"></span><span class="d">                  BEFORE the greedy algorithm runs (marked &quot;infeasible&quot;)</span>
+<span class="ln" data-n="9"></span><span class="d">      - flexible: every task goes to the algorithm; deadline problems only</span>
+<span class="ln" data-n="10"></span><span class="d">                  produce warnings</span>
+<span class="ln" data-n="11"></span><span class="d">  * optimise each team member separately (one person = one timeline)</span>
+<span class="ln" data-n="12"></span><span class="d">  * explain every selection/rejection and compute summary metrics</span>
+<span class="ln" data-n="13"></span>
+<span class="ln" data-n="14"></span><span class="d">Priority is informational only. Neither priority nor deadline changes the</span>
+<span class="ln" data-n="15"></span><span class="d">order used by the greedy algorithm, which is always finish time.</span>
+<span class="ln" data-n="16"></span><span class="d">&quot;&quot;&quot;</span>
+<span class="ln" data-n="17"></span>
+<span class="ln" data-n="18"></span><span class="k">from</span> __future__ <span class="k">import</span> annotations
+<span class="ln" data-n="19"></span>
+<span class="ln" data-n="20"></span><span class="k">from</span> datetime <span class="k">import</span> datetime
+<span class="ln" data-n="21"></span>
+<span class="ln" data-n="22"></span><span class="k">from</span> .activity_selection <span class="k">import</span> activity_selection, default_format
+<span class="ln" data-n="23"></span>
+<span class="ln" data-n="24"></span>MODES = (<span class="s">&quot;</span><span class="s">flexible</span><span class="s">&quot;</span>, <span class="s">&quot;</span><span class="s">hard</span><span class="s">&quot;</span>)
+</code></pre><div class="expl">
+<ul>
+<li><b>Lines 1–16:</b> is file ki zimmedari: tasks ko activities banana, deadline modes, har banda alag optimize karna, aur har faisle ki wajah aur summary numbers banana.</li>
+<li><b>Lines 14–15:</b> zaroori baat: <b>priority sirf dikhane ke liye</b> hai. Na priority na deadline algorithm ka order badalti hai: order hamesha finish time hai.</li>
+<li><b>Line 22:</b> <code>from .activity_selection import ...</code>: shuru ka <b>dot</b> (<code>.</code>) ka matlab "isi folder (<code>algorithm</code>) ki file". Yahan se asal algorithm aur <code>default_format</code> aate hain.</li>
+<li><b>Line 24:</b> <code>MODES</code> ek <b>tuple</b> hai jis mein do allowed modes hain: <code>"flexible"</code> aur <code>"hard"</code>. <code>backend/api.py</code> line 485 bhi isi se input check karta hai.</li>
+</ul></div></section>
+<section class="block" id="so-parse"><h3><span class="tag">Lines 27–32</span> parse_dt(): text ko date-time banana</h3><pre class="code"><code><span class="ln" data-n="27"></span><span class="k">def</span> <span class="f">parse_dt</span>(value) -&gt; datetime | <span class="k">None</span>:
+<span class="ln" data-n="28"></span>    <span class="k">if</span> value <span class="k">in</span> (<span class="k">None</span>, <span class="s">&quot;</span><span class="s">&quot;</span>):
+<span class="ln" data-n="29"></span>        <span class="k">return</span> <span class="k">None</span>
+<span class="ln" data-n="30"></span>    <span class="k">if</span> <span class="b">isinstance</span>(value, datetime):
+<span class="ln" data-n="31"></span>        <span class="k">return</span> value
+<span class="ln" data-n="32"></span>    <span class="k">return</span> datetime.fromisoformat(<span class="b">str</span>(value))
+</code></pre><div class="expl">
+<ul>
+<li>Database mein time <b>text</b> ki shakal mein hai: <code>"2026-12-03T09:00"</code>. Compare karne ke liye isay <code>datetime</code> banana zaroori hai.</li>
+<li><b>Lines 28–29:</b> khaali value ho to <code>None</code> (deadline na ho to).</li>
+<li><b>Lines 30–31:</b> pehle se <code>datetime</code> ho to waisa hi wapas.</li>
+<li><b>Line 32:</b> <code>datetime.fromisoformat(...)</code> ISO text ko date-time mein badalta hai.</li>
+</ul></div></section>
+<section class="block" id="so-view"><h3><span class="tag">Lines 35–47</span> _task_view(): result mein task ki shakal</h3><pre class="code"><code><span class="ln" data-n="35"></span><span class="k">def</span> <span class="f">_task_view</span>(task: <span class="b">dict</span>) -&gt; <span class="b">dict</span>:
+<span class="ln" data-n="36"></span>    <span class="d">&quot;&quot;&quot;Public representation of a task inside an optimisation result.&quot;&quot;&quot;</span>
+<span class="ln" data-n="37"></span>    <span class="k">return</span> {
+<span class="ln" data-n="38"></span>        <span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>: task[<span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>],
+<span class="ln" data-n="39"></span>        <span class="s">&quot;</span><span class="s">name</span><span class="s">&quot;</span>: task[<span class="s">&quot;</span><span class="s">name</span><span class="s">&quot;</span>],
+<span class="ln" data-n="40"></span>        <span class="s">&quot;</span><span class="s">project_id</span><span class="s">&quot;</span>: task.get(<span class="s">&quot;</span><span class="s">project_id</span><span class="s">&quot;</span>),
+<span class="ln" data-n="41"></span>        <span class="s">&quot;</span><span class="s">project_name</span><span class="s">&quot;</span>: task.get(<span class="s">&quot;</span><span class="s">project_name</span><span class="s">&quot;</span>),
+<span class="ln" data-n="42"></span>        <span class="s">&quot;</span><span class="s">start_time</span><span class="s">&quot;</span>: task[<span class="s">&quot;</span><span class="s">start_time</span><span class="s">&quot;</span>],
+<span class="ln" data-n="43"></span>        <span class="s">&quot;</span><span class="s">finish_time</span><span class="s">&quot;</span>: task[<span class="s">&quot;</span><span class="s">finish_time</span><span class="s">&quot;</span>],
+<span class="ln" data-n="44"></span>        <span class="s">&quot;</span><span class="s">deadline</span><span class="s">&quot;</span>: task.get(<span class="s">&quot;</span><span class="s">deadline</span><span class="s">&quot;</span>),
+<span class="ln" data-n="45"></span>        <span class="s">&quot;</span><span class="s">priority</span><span class="s">&quot;</span>: task.get(<span class="s">&quot;</span><span class="s">priority</span><span class="s">&quot;</span>),
+<span class="ln" data-n="46"></span>        <span class="s">&quot;</span><span class="s">status</span><span class="s">&quot;</span>: task.get(<span class="s">&quot;</span><span class="s">status</span><span class="s">&quot;</span>),
+<span class="ln" data-n="47"></span>    }
+</code></pre><div class="expl">
+<ul>
+<li>Task ki sirf woh cheezein ek nayi dictionary mein nikalta hai jo website ko chahiye: id, naam, project, start, finish, deadline, priority, status.</li>
+<li><code>task.get("project_id")</code>: agar key na ho to error ke bajaye <code>None</code> deta hai. <code>task["id"]</code> zaroori keys ke liye hai.</li>
+<li><b>Connection:</b> selected, rejected aur excluded teeno lists isi shakal mein banti hain (lines 68, 86, 95), taake website ek hi tarah ke cards bana sake.</li>
+</ul></div></section>
+<section class="block" id="so-def"><h3><span class="tag">Lines 50–59</span> optimize_member_schedule(): ek bande ka schedule</h3><pre class="code"><code><span class="ln" data-n="50"></span><span class="k">def</span> <span class="f">optimize_member_schedule</span>(tasks: <span class="b">list</span>[<span class="b">dict</span>], mode: <span class="b">str</span> = <span class="s">&quot;</span><span class="s">flexible</span><span class="s">&quot;</span>) -&gt; <span class="b">dict</span>:
+<span class="ln" data-n="51"></span>    <span class="d">&quot;&quot;&quot;</span>
+<span class="ln" data-n="52"></span><span class="d">    Optimise ONE person&#x27;s tasks.</span>
+<span class="ln" data-n="53"></span>
+<span class="ln" data-n="54"></span><span class="d">    Returns submitted/selected/rejected counts, the selected tasks in order,</span>
+<span class="ln" data-n="55"></span><span class="d">    the rejected tasks with reasons, deadline warnings, the algorithm steps</span>
+<span class="ln" data-n="56"></span><span class="d">    and an efficiency score.</span>
+<span class="ln" data-n="57"></span><span class="d">    &quot;&quot;&quot;</span>
+<span class="ln" data-n="58"></span>    <span class="k">if</span> mode <span class="k">not</span> <span class="k">in</span> MODES:
+<span class="ln" data-n="59"></span>        <span class="k">raise</span> ValueError(<span class="s">f</span><span class="s">&quot;</span><span class="s">mode must be one of </span><span class="s">{</span>MODES<span class="s">}</span><span class="s">&quot;</span>)
+</code></pre><div class="expl">
+<ul>
+<li><b>Line 50:</b> <b>ek hi team member</b> ke tasks leta hai. Har insaan ki ek hi timeline hoti hai, is liye <code>backend/api.py</code> (line 502) har member ke liye isay <b>alag alag</b> call karta hai.</li>
+<li><code>mode</code> ka default <code>"flexible"</code> hai.</li>
+<li><b>Lines 58–59:</b> mode ghalat ho (jaise <code>"turbo"</code>) to <code>ValueError</code>: function wahin ruk jaata hai. Test <code>test_bad_mode</code> yahi check karta hai.</li>
+</ul></div></section>
+<section class="block" id="so-loop"><h3><span class="tag">Lines 61–65</span> Har task ko parhna</h3><pre class="code"><code><span class="ln" data-n="61"></span>    infeasible, candidates, warnings = [], [], []
+<span class="ln" data-n="62"></span>    <span class="k">for</span> task <span class="k">in</span> tasks:
+<span class="ln" data-n="63"></span>        start, finish, deadline = (parse_dt(task[<span class="s">&quot;</span><span class="s">start_time</span><span class="s">&quot;</span>]), parse_dt(task[<span class="s">&quot;</span><span class="s">finish_time</span><span class="s">&quot;</span>]),
+<span class="ln" data-n="64"></span>                                   parse_dt(task.get(<span class="s">&quot;</span><span class="s">deadline</span><span class="s">&quot;</span>)))
+<span class="ln" data-n="65"></span>        misses_deadline = deadline <span class="k">is</span> <span class="k">not</span> <span class="k">None</span> <span class="k">and</span> finish &gt; deadline
+</code></pre><div class="expl">
+<ul>
+<li><b>Line 61:</b> teen khaali lists ek saath: <code>infeasible</code> (hard mode mein nikale gaye), <code>candidates</code> (jo algorithm ko jayenge), <code>warnings</code>.</li>
+<li><b>Lines 63–64:</b> start, finish aur deadline ko <code>parse_dt</code> se date-time banao. Teen values ek saath likhna <b>tuple unpacking</b> kehlata hai.</li>
+<li><b>Line 65:</b> <code>misses_deadline</code>: deadline hai <b>aur</b> task deadline ke <b>baad</b> khatam hota hai. Yeh <code>True</code>/<code>False</code> hai.</li>
+</ul></div></section>
+<section class="block" id="so-hard"><h3><span class="tag">Lines 66–73</span> Hard mode: deadline miss karne wale task nikalna</h3><pre class="code"><code><span class="ln" data-n="66"></span>        <span class="k">if</span> misses_deadline <span class="k">and</span> mode == <span class="s">&quot;</span><span class="s">hard</span><span class="s">&quot;</span>:
+<span class="ln" data-n="67"></span>            infeasible.append({
+<span class="ln" data-n="68"></span>                **_task_view(task),
+<span class="ln" data-n="69"></span>                <span class="s">&quot;</span><span class="s">reason_type</span><span class="s">&quot;</span>: <span class="s">&quot;</span><span class="s">deadline</span><span class="s">&quot;</span>,
+<span class="ln" data-n="70"></span>                <span class="s">&quot;</span><span class="s">reason</span><span class="s">&quot;</span>: (<span class="s">f</span><span class="s">&quot;</span><span class="s">Excluded in hard deadline mode: it finishes at </span><span class="s">{</span>default_format(finish)<span class="s">}</span><span class="s">, </span><span class="s">&quot;</span>
+<span class="ln" data-n="71"></span>                           <span class="s">f</span><span class="s">&quot;</span><span class="s">after its deadline </span><span class="s">{</span>default_format(deadline)<span class="s">}</span><span class="s">.</span><span class="s">&quot;</span>),
+<span class="ln" data-n="72"></span>            })
+<span class="ln" data-n="73"></span>            <span class="k">continue</span>
+</code></pre><div class="expl">
+<ul>
+<li><b>Line 66:</b> agar task deadline miss karta hai <b>aur</b> mode <code>"hard"</code> hai...</li>
+<li><b>Lines 67–72:</b> ...to us ko <code>infeasible</code> list mein daalo, <code>reason_type</code> = <code>"deadline"</code> aur wajah ke saath. <code>**_task_view(task)</code> ka matlab: us dictionary ki saari keys yahan bhi copy kar do (<b>dictionary unpacking</b>).</li>
+<li><b>Line 73:</b> <code>continue</code>: is task ko yahin chhor kar agle task par jao. Yaani yeh task <b>algorithm tak pohanchta hi nahi</b>. Website par yeh grey "Excluded" card banta hai.</li>
+</ul></div></section>
+<section class="block" id="so-flex"><h3><span class="tag">Lines 74–79</span> Flexible mode: sirf warning</h3><pre class="code"><code><span class="ln" data-n="74"></span>        <span class="k">if</span> misses_deadline:
+<span class="ln" data-n="75"></span>            warnings.append({
+<span class="ln" data-n="76"></span>                <span class="s">&quot;</span><span class="s">task_id</span><span class="s">&quot;</span>: task[<span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>],
+<span class="ln" data-n="77"></span>                <span class="s">&quot;</span><span class="s">message</span><span class="s">&quot;</span>: (<span class="s">f</span><span class="s">&quot;</span><span class="s">{</span>task[<span class="s">&#x27;</span><span class="s">name</span><span class="s">&#x27;</span>]<span class="s">}</span><span class="s"> finishes at </span><span class="s">{</span>default_format(finish)<span class="s">}</span><span class="s">, after its deadline </span><span class="s">&quot;</span>
+<span class="ln" data-n="78"></span>                            <span class="s">f</span><span class="s">&quot;</span><span class="s">{</span>default_format(deadline)<span class="s">}</span><span class="s">.</span><span class="s">&quot;</span>),
+<span class="ln" data-n="79"></span>            })
+</code></pre><div class="expl">
+<ul>
+<li>Agar deadline miss hoti hai magar mode <code>"flexible"</code> hai, to task <b>nikalta nahi</b>, sirf ek warning banti hai: <i>"Inventory sync job finishes at Thu 03 Dec 17:30, after its deadline Thu 03 Dec 17:00."</i></li>
+<li>Website par yeh peela "Deadline warnings" box hai.</li>
+</ul></div></section>
+<section class="block" id="so-candidates"><h3><span class="tag">Lines 80–81</span> Task ko activity banana</h3><pre class="code"><code><span class="ln" data-n="80"></span>        candidates.append({<span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>: task[<span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>], <span class="s">&quot;</span><span class="s">label</span><span class="s">&quot;</span>: task[<span class="s">&quot;</span><span class="s">name</span><span class="s">&quot;</span>], <span class="s">&quot;</span><span class="s">start</span><span class="s">&quot;</span>: start,
+<span class="ln" data-n="81"></span>                           <span class="s">&quot;</span><span class="s">finish</span><span class="s">&quot;</span>: finish, <span class="s">&quot;</span><span class="s">task</span><span class="s">&quot;</span>: task})
+</code></pre><div class="expl">
+<ul>
+<li>Yahan <b>task → activity</b> conversion hota hai: algorithm ko sirf <code>id</code>, <code>label</code> (naam), <code>start</code>, <code>finish</code> chahiye.</li>
+<li><code>"task": task</code> asal task bhi saath rakh lete hain, taake algorithm ke baad dobara saari details mil sakein.</li>
+</ul></div></section>
+<section class="block" id="so-run"><h3><span class="tag">Lines 83–84</span> Algorithm chalana</h3><pre class="code"><code><span class="ln" data-n="83"></span>    result = activity_selection(candidates)
+<span class="ln" data-n="84"></span>    reasons = {step[<span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>]: step <span class="k">for</span> step <span class="k">in</span> result[<span class="s">&quot;</span><span class="s">steps</span><span class="s">&quot;</span>]}
+</code></pre><div class="expl">
+<ul>
+<li><b>Line 83:</b> yahi woh jagah hai jahan <b>Part 1 ka Greedy algorithm</b> chalta hai: <code>activity_selection(candidates)</code>.</li>
+<li><b>Line 84:</b> <b>dictionary comprehension</b>: har step ko us ke task id se rakh lo, taake kisi bhi task ki wajah foran mil sake (<code>reasons[id]</code>), bar bar list mein dhoondhna na pare.</li>
+</ul></div></section>
+<section class="block" id="so-selected"><h3><span class="tag">Lines 86–88</span> Selected tasks, schedule order mein</h3><pre class="code"><code><span class="ln" data-n="86"></span>    selected = [{**_task_view(a[<span class="s">&quot;</span><span class="s">task</span><span class="s">&quot;</span>]), <span class="s">&quot;</span><span class="s">order</span><span class="s">&quot;</span>: i,
+<span class="ln" data-n="87"></span>                 <span class="s">&quot;</span><span class="s">reason</span><span class="s">&quot;</span>: reasons[a[<span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>]][<span class="s">&quot;</span><span class="s">reason</span><span class="s">&quot;</span>]}
+<span class="ln" data-n="88"></span>                <span class="k">for</span> i, a <span class="k">in</span> <span class="b">enumerate</span>(result[<span class="s">&quot;</span><span class="s">selected</span><span class="s">&quot;</span>], start=<span class="n">1</span>)]
+</code></pre><div class="expl">
+<ul>
+<li>Har selected activity ke liye task ki details + <code>"order"</code> (1, 2, 3...) + wajah. <code>enumerate(..., start=1)</code> se order number aata hai.</li>
+<li>Website par yahi green cards aur timeline par <b>#1, #2, ...</b> numbers hain.</li>
+</ul></div></section>
+<section class="block" id="so-rejected"><h3><span class="tag">Lines 89–99</span> Rejected tasks aur kis se takraye</h3><pre class="code"><code><span class="ln" data-n="89"></span>    by_id = {a[<span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>]: a <span class="k">for</span> a <span class="k">in</span> candidates}
+<span class="ln" data-n="90"></span>    rejected_overlap = []
+<span class="ln" data-n="91"></span>    <span class="k">for</span> a <span class="k">in</span> result[<span class="s">&quot;</span><span class="s">rejected</span><span class="s">&quot;</span>]:
+<span class="ln" data-n="92"></span>        step = reasons[a[<span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>]]
+<span class="ln" data-n="93"></span>        blocker = by_id.get(step[<span class="s">&quot;</span><span class="s">compared_with</span><span class="s">&quot;</span>])
+<span class="ln" data-n="94"></span>        rejected_overlap.append({
+<span class="ln" data-n="95"></span>            **_task_view(a[<span class="s">&quot;</span><span class="s">task</span><span class="s">&quot;</span>]),
+<span class="ln" data-n="96"></span>            <span class="s">&quot;</span><span class="s">reason_type</span><span class="s">&quot;</span>: <span class="s">&quot;</span><span class="s">overlap</span><span class="s">&quot;</span>,
+<span class="ln" data-n="97"></span>            <span class="s">&quot;</span><span class="s">reason</span><span class="s">&quot;</span>: step[<span class="s">&quot;</span><span class="s">reason</span><span class="s">&quot;</span>],
+<span class="ln" data-n="98"></span>            <span class="s">&quot;</span><span class="s">conflicts_with</span><span class="s">&quot;</span>: <span class="k">None</span> <span class="k">if</span> blocker <span class="k">is</span> <span class="k">None</span> <span class="k">else</span> {<span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>: blocker[<span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>], <span class="s">&quot;</span><span class="s">name</span><span class="s">&quot;</span>: blocker[<span class="s">&quot;</span><span class="s">label</span><span class="s">&quot;</span>]},
+<span class="ln" data-n="99"></span>        })
+</code></pre><div class="expl">
+<ul>
+<li><b>Line 89:</b> <code>by_id</code>: id se activity dhoondhne ke liye dictionary.</li>
+<li><b>Lines 91–93:</b> har rejected activity ka step nikalo, aur <code>compared_with</code> se woh task (<code>blocker</code>) jis se yeh takraya.</li>
+<li><b>Lines 94–99:</b> rejected list mein joro: <code>reason_type</code> = <code>"overlap"</code>, wajah, aur <code>conflicts_with</code> (blocker ka id aur naam).</li>
+<li>Website par yeh red cards hain, jaise: <i>"Payment gateway API is rejected: it starts at 10:00, before Product search endpoint finishes at 12:30."</i></li>
+</ul></div></section>
+<section class="block" id="so-metrics"><h3><span class="tag">Lines 101–107</span> Ginti aur time ka hisaab</h3><pre class="code"><code><span class="ln" data-n="101"></span>    submitted = <span class="b">len</span>(tasks)
+<span class="ln" data-n="102"></span>    chosen = <span class="b">len</span>(selected)
+<span class="ln" data-n="103"></span>    busy_minutes = <span class="b">sum</span>((a[<span class="s">&quot;</span><span class="s">finish</span><span class="s">&quot;</span>] - a[<span class="s">&quot;</span><span class="s">start</span><span class="s">&quot;</span>]).total_seconds() / <span class="n">60</span> <span class="k">for</span> a <span class="k">in</span> result[<span class="s">&quot;</span><span class="s">selected</span><span class="s">&quot;</span>])
+<span class="ln" data-n="104"></span>    <span class="k">if</span> result[<span class="s">&quot;</span><span class="s">selected</span><span class="s">&quot;</span>]:
+<span class="ln" data-n="105"></span>        window = (result[<span class="s">&quot;</span><span class="s">selected</span><span class="s">&quot;</span>][-<span class="n">1</span>][<span class="s">&quot;</span><span class="s">finish</span><span class="s">&quot;</span>] - result[<span class="s">&quot;</span><span class="s">selected</span><span class="s">&quot;</span>][<span class="n">0</span>][<span class="s">&quot;</span><span class="s">start</span><span class="s">&quot;</span>]).total_seconds() / <span class="n">60</span>
+<span class="ln" data-n="106"></span>    <span class="k">else</span>:
+<span class="ln" data-n="107"></span>        window = <span class="n">0</span>
+</code></pre><div class="expl">
+<ul>
+<li><b>Line 101:</b> <code>submitted</code> = kitne tasks aaye (excluded samait).</li>
+<li><b>Line 102:</b> <code>chosen</code> = kitne select hue.</li>
+<li><b>Line 103:</b> <code>busy_minutes</code> = selected tasks ka kul waqt minutes mein. Do date-times ka farq <code>timedelta</code> hota hai; <code>.total_seconds() / 60</code> us ko minutes banata hai.</li>
+<li><b>Lines 104–107:</b> <code>window</code> = pehle selected task ke start se aakhri selected task ke finish tak ka waqt. Koi select na ho to 0.</li>
+</ul></div></section>
+<section class="block" id="so-trace"><h3><span class="tag">Lines 109–117</span> Trace: website ke liye step-by-step list</h3><pre class="code"><code><span class="ln" data-n="109"></span>    trace = [{
+<span class="ln" data-n="110"></span>        <span class="s">&quot;</span><span class="s">step</span><span class="s">&quot;</span>: s[<span class="s">&quot;</span><span class="s">step</span><span class="s">&quot;</span>],
+<span class="ln" data-n="111"></span>        <span class="s">&quot;</span><span class="s">task_id</span><span class="s">&quot;</span>: s[<span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>],
+<span class="ln" data-n="112"></span>        <span class="s">&quot;</span><span class="s">task_name</span><span class="s">&quot;</span>: by_id[s[<span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>]][<span class="s">&quot;</span><span class="s">label</span><span class="s">&quot;</span>],
+<span class="ln" data-n="113"></span>        <span class="s">&quot;</span><span class="s">start_time</span><span class="s">&quot;</span>: by_id[s[<span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>]][<span class="s">&quot;</span><span class="s">task</span><span class="s">&quot;</span>][<span class="s">&quot;</span><span class="s">start_time</span><span class="s">&quot;</span>],
+<span class="ln" data-n="114"></span>        <span class="s">&quot;</span><span class="s">finish_time</span><span class="s">&quot;</span>: by_id[s[<span class="s">&quot;</span><span class="s">id</span><span class="s">&quot;</span>]][<span class="s">&quot;</span><span class="s">task</span><span class="s">&quot;</span>][<span class="s">&quot;</span><span class="s">finish_time</span><span class="s">&quot;</span>],
+<span class="ln" data-n="115"></span>        <span class="s">&quot;</span><span class="s">decision</span><span class="s">&quot;</span>: s[<span class="s">&quot;</span><span class="s">decision</span><span class="s">&quot;</span>],
+<span class="ln" data-n="116"></span>        <span class="s">&quot;</span><span class="s">reason</span><span class="s">&quot;</span>: s[<span class="s">&quot;</span><span class="s">reason</span><span class="s">&quot;</span>],
+<span class="ln" data-n="117"></span>    } <span class="k">for</span> s <span class="k">in</span> result[<span class="s">&quot;</span><span class="s">steps</span><span class="s">&quot;</span>]]
+</code></pre><div class="expl">
+<ul>
+<li>Algorithm ke har step ko task ke naam aur time ke saath ek list mein badlo (list comprehension).</li>
+<li><b>Connection:</b> Optimizer page par "Show the step-by-step algorithm trace" isi se banta hai.</li>
+</ul></div></section>
+<section class="block" id="so-return"><h3><span class="tag">Lines 119–132</span> Final result</h3><pre class="code"><code><span class="ln" data-n="119"></span>    <span class="k">return</span> {
+<span class="ln" data-n="120"></span>        <span class="s">&quot;</span><span class="s">mode</span><span class="s">&quot;</span>: mode,
+<span class="ln" data-n="121"></span>        <span class="s">&quot;</span><span class="s">submitted</span><span class="s">&quot;</span>: submitted,
+<span class="ln" data-n="122"></span>        <span class="s">&quot;</span><span class="s">considered</span><span class="s">&quot;</span>: <span class="b">len</span>(candidates),
+<span class="ln" data-n="123"></span>        <span class="s">&quot;</span><span class="s">selected_count</span><span class="s">&quot;</span>: chosen,
+<span class="ln" data-n="124"></span>        <span class="s">&quot;</span><span class="s">rejected_count</span><span class="s">&quot;</span>: submitted - chosen,
+<span class="ln" data-n="125"></span>        <span class="s">&quot;</span><span class="s">efficiency</span><span class="s">&quot;</span>: <span class="b">round</span>(<span class="n">100</span> * chosen / submitted, <span class="n">1</span>) <span class="k">if</span> submitted <span class="k">else</span> <span class="n">0.0</span>,
+<span class="ln" data-n="126"></span>        <span class="s">&quot;</span><span class="s">selected_hours</span><span class="s">&quot;</span>: <span class="b">round</span>(busy_minutes / <span class="n">60</span>, <span class="n">2</span>),
+<span class="ln" data-n="127"></span>        <span class="s">&quot;</span><span class="s">utilization</span><span class="s">&quot;</span>: <span class="b">round</span>(<span class="n">100</span> * busy_minutes / window, <span class="n">1</span>) <span class="k">if</span> window <span class="k">else</span> <span class="n">0.0</span>,
+<span class="ln" data-n="128"></span>        <span class="s">&quot;</span><span class="s">selected</span><span class="s">&quot;</span>: selected,
+<span class="ln" data-n="129"></span>        <span class="s">&quot;</span><span class="s">rejected</span><span class="s">&quot;</span>: infeasible + rejected_overlap,
+<span class="ln" data-n="130"></span>        <span class="s">&quot;</span><span class="s">warnings</span><span class="s">&quot;</span>: warnings,
+<span class="ln" data-n="131"></span>        <span class="s">&quot;</span><span class="s">trace</span><span class="s">&quot;</span>: trace,
+<span class="ln" data-n="132"></span>    }
+</code></pre><div class="expl">
+<ul>
+<li><code>rejected_count</code> = <code>submitted − chosen</code> (overlap wale + excluded dono).</li>
+<li><b>Efficiency</b> (line 125) = <code>100 × chosen ÷ submitted</code>, 1 decimal tak. <code>if submitted else 0.0</code>: koi task na ho to 0 se divide ka error na aaye.</li>
+<li><b>Utilization</b> (line 127) = <code>100 × busy_minutes ÷ window</code>: selected tasks ke beech kitna waqt khaali gaya.</li>
+<li><b>Line 129:</b> <code>infeasible + rejected_overlap</code>: dono lists jor kar ek <code>rejected</code> list.</li>
+<li><b>Connection:</b> <code>backend/api.py</code> yeh result member ke naam ke saath website ko bhejta hai aur <code>optimization_runs</code> table mein save karta hai (dashboard statistics).</li>
+</ul></div></section>
+<div class="card">
+<h3 id="so-example">Example: Bilal ke 8 tasks (E-Commerce project)</h3>
+<p>Yeh website ka asli sample data hai. Saare tasks ek hi din ke hain.</p>
+<table>
+<tr><th>Task</th><th>Time</th><th>Deadline</th><th>Flexible mode</th><th>Hard mode</th></tr>
+<tr><td>Design database schema</td><td>09:00–11:00</td><td>12:00</td><td class="ok">#1</td><td class="ok">#1</td></tr>
+<tr><td>Product search endpoint</td><td>11:00–12:30</td><td>18:00</td><td class="ok">#2</td><td class="ok">#2</td></tr>
+<tr><td>Payment gateway API</td><td>10:00–13:00</td><td>next day</td><td class="bad">Rejected</td><td class="bad">Rejected</td></tr>
+<tr><td>Order service unit tests</td><td>12:30–14:00</td><td>in 2 days</td><td class="ok">#3</td><td class="ok">#3</td></tr>
+<tr><td>Code review session</td><td>14:00–15:00</td><td>15:30</td><td class="ok">#4</td><td class="ok">#4</td></tr>
+<tr><td>Cart API integration</td><td>13:00–16:00</td><td>next day</td><td class="bad">Rejected</td><td class="bad">Rejected</td></tr>
+<tr><td>Inventory sync job</td><td>15:00–17:30</td><td><b>17:00</b></td><td class="ok">#5 + warning</td><td class="muted">Excluded (lines 66–73)</td></tr>
+<tr><td>Deploy to staging</td><td>16:00–18:00</td><td>in 3 days</td><td class="bad">Rejected</td><td class="ok">#5</td></tr>
+</table>
+<ul>
+<li><b>Flexible:</b> Inventory sync job algorithm tak jaata hai aur select hota hai (15:00 ≥ 15:00), sirf warning banti hai. Phir Deploy to staging (16:00) us ke 17:30 finish se pehle shuru hota hai, to reject.</li>
+<li><b>Hard:</b> Inventory sync job 17:30 par khatam hota hai jabke deadline 17:00 hai, to line 73 par <code>continue</code> ho jaata hai. Ab Deploy to staging (16:00 ≥ 15:00) select ho jaata hai.</li>
+<li>Dono modes mein <b>5 of 8</b> select, efficiency <b>62.5%</b>.</li>
+</ul>
+</div>
+
+<h2 class="part" id="summary">Short summary (viva ke liye)</h2>
+<div class="card expl">
+<ol>
+<li><b>Greedy</b> = har qadam par abhi ka best choice lo, wapas mur kar mat dekho. Yahan best choice = <b>sab se pehle khatam hone wala</b> task.</li>
+<li><code>sort_by_finish_time()</code> tasks ko finish time se sort karta hai: <b>O(n log n)</b>.</li>
+<li><code>activity_selection()</code> ek loop mein har task ka start, aakhri select hue task ke finish se compare karta hai: <code>start &gt;= lastFinish</code> to select, warna reject: <b>O(n)</b>.</li>
+<li>Sirf aakhri select hue task se compare karna kaafi hai, kyunke list sorted hai.</li>
+<li>Har faisle ki <b>wajah</b> <code>steps</code> mein save hoti hai, isi se website ka trace aur rejected cards bante hain.</li>
+<li><code>schedule_optimizer.py</code> tasks ko activities banata hai, <b>hard mode</b> mein deadline miss karne wale pehle nikal deta hai, <b>flexible mode</b> mein sirf warning deta hai, aur har banda <b>alag</b> optimize hota hai.</li>
+<li><b>Time complexity</b> = O(n log n) + O(n) = <b>O(n log n)</b>. <b>Space</b> = <b>O(n)</b>.</li>
+<li>Priority aur deadline order <b>nahi</b> badalte. Algorithm sirf <b>ginti</b> maximum karta hai.</li>
+</ol>
+</div>
+
+<h2 class="part" id="qa">Viva: mumkina sawal aur jawab</h2>
+<div class="qa">
+<details><summary>Finish time se hi kyun sort karte hain, start time ya duration se kyun nahi?</summary><p>Jo task sab se pehle khatam hota hai woh baaqi tasks ke liye sab se zyada waqt chhorta hai. Start time se sort karne par ek lamba task shuru mein aa kar sab block kar sakta hai (jaise A10: 2–14), aur sab se chhota duration bhi hamesha best nahi hota. Finish time wala choice prove ho chuka hai ke optimal hai.</p></details><details><summary>Kya yeh algorithm hamesha maximum deta hai?</summary><p>Haan. Greedy-choice property: kisi bhi best schedule ka pehla task, sab se pehle khatam hone wale task se badlo, kuch overlap nahi hota aur ginti wahi rehti hai. Optimal substructure: baaqi problem bhi wahi problem hai. Hamare tests 300 random inputs par brute force se compare karte hain aur hamesha same ginti aati hai.</p></details><details><summary>Har task ko saare selected tasks se compare kyun nahi karte?</summary><p>Zaroorat nahi. List finish time se sorted hai, to pehle select hue saare tasks aakhri select hue task se bhi pehle khatam ho chuke hain. Agar naya task aakhri wale ke baad shuru hota hai to sab ke baad shuru hota hai.</p></details><details><summary>Time complexity kya hai aur kyun?</summary><p>Sorting O(n log n) (Timsort), phir ek loop jo har task ko ek baar dekhta hai O(n). Total O(n log n). Space O(n): sorted list, selected/rejected lists aur steps.</p></details><details><summary>Agar tasks ki priority alag ho to?</summary><p>Yeh algorithm priority ko nahi dekhta, sirf ginti maximum karta hai. Agar har task ki alag value (weight) ho to Weighted Interval Scheduling chahiye, jo dynamic programming se solve hota hai.</p></details><details><summary>Hard aur flexible mode mein kya farq hai?</summary><p>Hard mode mein jo task apni deadline ke baad khatam hota hai woh algorithm se pehle hi nikal jaata hai (schedule_optimizer.py lines 66–73). Flexible mode mein woh rehta hai, sirf warning banti hai (lines 74–79). Dono mein algorithm ka order finish time hi rehta hai.</p></details><details><summary>Algorithm alag file mein kyun hai?</summary><p>activity_selection.py mein sirf algorithm hai, taake usay akela chala kar dikhaya ja sake (python algorithm/activity_selection.py) aur test kiya ja sake. Website ka baaqi kaam (database, deadlines, per-member) schedule_optimizer.py aur backend mein hai.</p></details>
+</div>
+</main>
+</div>
+<button class="theme-btn" type="button" id="themeBtn" aria-label="Toggle dark mode">◐ Theme</button>
+<script>
+(function () {
+  var root = document.documentElement, key = 'tf-linebyline-theme';
+  try { var t = localStorage.getItem(key); if (t) root.dataset.theme = t; } catch (e) {}
+  var toc = document.getElementById('tocDetails');
+  if (innerWidth > 900) toc.open = true;
+  toc.addEventListener('click', function (e) { if (e.target.tagName === 'A' && innerWidth <= 900) toc.open = false; });
+  document.getElementById('themeBtn').addEventListener('click', function () {
+    var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme = dark ? 'light' : 'dark';
+    try { localStorage.setItem(key, root.dataset.theme); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>
